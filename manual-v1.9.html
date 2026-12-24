@@ -1757,11 +1757,19 @@ document.getElementById('btnNext').addEventListener('click',()=>step(1));
 const obs=new IntersectionObserver(es=>{
   es.forEach(en=>{
     if(en.isIntersecting){
-      document.querySelectorAll('.navi').forEach(n=>n.classList.toggle('on',n.dataset.chap===en.target.id));
+      /* at the very top the cover is the context, so no chapter is "current" */
+      const atTop=window.scrollY<220;
+      document.querySelectorAll('.navi').forEach(n=>n.classList.toggle('on',!atTop&&n.dataset.chap===en.target.id));
     }
   });
 },{rootMargin:'-20% 0px -70% 0px'});
 CH.forEach(([,,id])=>obs.observe(document.getElementById(id)));
+
+/* at the very top the cover is the context: keep the page there, no chapter lit */
+function resetTopNavi(){
+  window.scrollTo(0,0);
+  document.querySelectorAll('.navi').forEach(n=>n.classList.remove('on'));
+}
 
 /* boot */
 buildSideNav();
@@ -1771,10 +1779,9 @@ if(h==='grid'){document.getElementById('segMode').querySelector('[data-mode="gri
 else if(document.getElementById(h)){render('home',{push:false,hash:false});setTimeout(()=>{document.querySelectorAll('.navi').forEach(n=>n.classList.toggle('on',n.dataset.chap===h));const el=document.getElementById(h);if(el)el.scrollIntoView()},120)}
 else if(h==='light'||h==='dark'){setTheme(h);render('home',{push:false})}
 else if(screens[h]){render(h,{push:false,hash:false});setTimeout(()=>{const el=document.getElementById('s06');if(el)el.scrollIntoView();document.querySelectorAll('.navi').forEach(n=>n.classList.toggle('on',n.dataset.chap==='s06'))},120)}
-else{render('home',{push:false});
-  setTimeout(()=>{const el=document.getElementById('s00');
-    if(el)el.scrollIntoView();
-    document.querySelectorAll('.navi').forEach(n=>n.classList.toggle('on',n.dataset.chap==='s00'));},140)}
+else{/* fresh open: no hash, no jump — stay at the very top */
+  render('home',{push:false,hash:false});
+  resetTopNavi()}
 const T={
 
 /* —— everyday apps —— */
@@ -2590,7 +2597,7 @@ let savedLang=autoLang;
 const ql=(location.search.match(/[?&]lang=(en|zh)/)||[])[1];
 try{savedLang=ql||localStorage.getItem('pivotum.lang')||autoLang}catch(e){savedLang=ql||autoLang}
 applyLang(savedLang);
-if(savedLang==='zh'){ render(cur,{push:false,hash:false}); }
+if(savedLang==='zh'){ render(cur,{push:false,hash:false}); if(!location.hash.slice(1)) resetTopNavi(); }
 
 </script>
 
