@@ -59,6 +59,7 @@ static void strip(lv_obj_t *o)
 {
     lv_obj_remove_style_all(o);
     lv_obj_clear_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_clear_flag(o, LV_OBJ_FLAG_CLICKABLE);   /* containers must not swallow taps */
 }
 
 lv_obj_t *np_box(lv_obj_t *parent)
@@ -354,6 +355,26 @@ lv_obj_t *np_icon(lv_obj_t *parent, int type, int size)
         bar(t, 10 * u, 4 * u, 2 * u, 3 * u, u / 2, c, LV_OPA_70);
         bar(t, 4 * u, 10 * u, 9 * u, u, u / 2, c, LV_OPA_50);
         bar(t, 4 * u, 9 * u, 2 * u, 3 * u, u / 2, c, LV_OPA_50);
+        break;
+    case NP_ICON_POMO:
+        /* tomato: body ring + leaf stub */
+        ring(t, 3 * u, 5 * u, 10 * u, u, c);
+        bar(t, 7 * u, 2 * u, 2 * u, 2 * u, u / 2, c, LV_OPA_70);
+        bar(t, 4 * u, 9 * u, 8 * u, u, u / 2, c, LV_OPA_COVER);
+        bar(t, 6 * u, 11 * u, 4 * u, u, u / 2, c, LV_OPA_50);
+        break;
+    case NP_ICON_BOOK:
+        bar(t, 3 * u, 4 * u, 10 * u, 8 * u, u, c, LV_OPA_30);
+        bar(t, 8 * u, 4 * u, u, 8 * u, u / 2, c, LV_OPA_70);
+        bar(t, 4 * u, 6 * u, 3 * u, u, u / 2, c, LV_OPA_COVER);
+        bar(t, 4 * u, 8 * u, 3 * u, u, u / 2, c, LV_OPA_70);
+        bar(t, 9 * u, 6 * u, 3 * u, u, u / 2, c, LV_OPA_50);
+        break;
+    case NP_ICON_SKETCH:
+        /* pencil over a stroke */
+        bar(t, 3 * u, 10 * u, 9 * u, u, u / 2, c, LV_OPA_50);
+        bar(t, 9 * u, 3 * u, 3 * u, 6 * u, u / 2, c, LV_OPA_70);
+        bar(t, 10 * u, 2 * u, u, u, u / 2, c, LV_OPA_COVER);
         break;
     default:
         ring(t, 5 * u, 5 * u, 6 * u, u, c);

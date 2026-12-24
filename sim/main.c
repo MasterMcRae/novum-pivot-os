@@ -101,6 +101,11 @@ static const shot_t SHOTS[] = {
     {"14_music",      "Music",        app_music},
     {"15_ai",         "Ask Novum",    app_ai},
     {"16_about",      "About device", app_about},
+    {"20_pomodoro",   "Pomodoro",     app_pomo},
+    {"21_snake",      "Snake",        app_snake},
+    {"22_reader",     "Reader",       app_reader},
+    {"23_sketch",     "Sketch",       app_sketch},
+    {"24_store_detail", "Pomodoro",   app_store_detail},
 };
 
 int main(int argc, char **argv)
@@ -134,6 +139,7 @@ int main(int argc, char **argv)
     for (size_t i = 0; i < sizeof(SHOTS) / sizeof(SHOTS[0]); i++) {
         ui_home();
         pump(4);
+        if (SHOTS[i].fn == app_store_detail) app_store_detail_for("pomo");
         np_nav_push(SHOTS[i].title, SHOTS[i].fn);
         pump(12);
         save_bmp(out, SHOTS[i].name);
@@ -158,14 +164,25 @@ int main(int argc, char **argv)
     ui_rebuild();
     ui_home();
     pump(10);
-    save_bmp(out, "19_launcher_en");
+    save_bmp(out, "25_launcher_en");
     np_nav_push("Settings", app_settings);
     pump(10);
-    save_bmp(out, "20_settings_en");
+    save_bmp(out, "26_settings_en");
     np_nav_pop();
     np_nav_push("Store", app_store);
     pump(10);
-    save_bmp(out, "21_store_en");
+    save_bmp(out, "27_store_en");
+    np_nav_pop();
+    ui_home();
+    pump(4);
+    np_nav_push("Store", app_store);
+    pump(8);
+    {
+        lv_obj_t *ct = lv_obj_get_child(lv_screen_active(), 2);
+        lv_obj_scroll_to_y(ct, 210, LV_ANIM_OFF);
+        pump(8);
+        save_bmp(out, "28_store_scroll");
+    }
     np_nav_pop();
     np_lang_set(NP_LANG_ZH);
     ui_rebuild();

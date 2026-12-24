@@ -41,19 +41,22 @@
   全部界面按 320×480 原生物理分辨率设计，开发者不必碰硬件层就能写应用。</p>
 
   <div class="grid">
-    <a class="card" href="manual-v1.9.html"><b>设计手册 V1.9 →</b><span>色板 / 度量 / 字阶 / 15 屏规范 / 组件与交互</span></a>
-    <a class="card" href="shots/contact_sheet.png"><b>界面总览 →</b><span>19 张 320×480 真实渲染截图拼图</span></a>
+    <a class="card" href="manual-v1.9.html"><b>设计手册 V1.9 →</b><span>色板 / 度量 / 字阶 / 屏规范 / 组件与交互</span></a>
+    <a class="card" href="shots/contact_sheet.png"><b>界面总览 →</b><span>28 张 320×480 真实渲染截图拼图（含 3 张英文界面）</span></a>
     <a class="card" href="docs/architecture.md"><b>架构说明 →</b><span>应用层 / 逻辑内核 / UI 壳层 / 平台层</span></a>
-    <a class="card" href="docs/build.md"><b>构建与自检 →</b><span>模拟器一条命令跑 59 项自检，再上板</span></a>
+    <a class="card" href="docs/store.md"><b>应用商店与 .pva →</b><span>目录表 / 安装状态 / 应用包格式 / 新增应用流程</span></a>
+    <a class="card" href="docs/build.md"><b>构建与自检 →</b><span>模拟器一条命令跑 98 项自检，再上板</span></a>
     <a class="card" href="docs/pinmap.md"><b>引脚表 →</b><span>LCD / 触摸 / 音频 / SD / 按键全部引脚</span></a>
     <a class="card" href="docs/roadmap.md"><b>交付节奏 →</b><span>D1 已完成，D2-D5 边界</span></a>
   </div>
 
   <h2>当前状态</h2>
   <table>
-    <tr><td>界面语言（15 屏 + 双主题）</td><td>模拟器逐屏跑通并截图，全部按钮有回调</td></tr>
-    <tr><td>逻辑内核</td><td>计算器 / 单位换算 / 待办 / 商店 / 时间，纯 C，不依赖 LVGL</td></tr>
-    <tr><td>自检</td><td><code>np_sim --test</code> 59 项全绿，含真实控件点击</td></tr>
+    <tr><td>界面语言（19 屏 + 双主题）</td><td>模拟器逐屏跑通并截图，全部按钮有回调</td></tr>
+    <tr><td>中英双语</td><td>默认中文，设置页「界面语言」一键切换，整屏实时重建；英文原文即键，新增文案只加一行词表</td></tr>
+    <tr><td>应用商店 V2</td><td>10 条目录 / 5 个分类 / 详情页 / 安装卸载 / <code>.pva</code> 包 manifest 校验</td></tr>
+    <tr><td>逻辑内核</td><td>计算器 / 单位换算 / 待办 / 商店 / 番茄钟 / 贪吃蛇 / 阅读器 / 时间，纯 C，不依赖 LVGL</td></tr>
+    <tr><td>自检</td><td><code>np_sim --test</code> 98 项全绿，含真实控件点击、双语与商店安装/卸载断言</td></tr>
     <tr><td>固件 BSP</td><td>ST7796U i80 + GT911 已写；AXP2101 / ES8311 为桩</td></tr>
     <tr><td>尚未验证</td><td>真实 ESP-IDF 编译与上板（当前仅语法级检查）</td></tr>
   </table>

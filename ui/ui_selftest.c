@@ -104,20 +104,172 @@ static void test_todo(void)
 
 static void test_store(void)
 {
-    puts("[store]");
+    puts("[store v2]");
     np_store_reset();
-    char b[16];
+    char b[64];
     snprintf(b, sizeof(b), "n=%d", np_store_count());
-    ck(np_store_count() == 5, "catalog has 5 entries", b);
-    ck(!np_store_installed("stopwatch"), "stopwatch starts uninstalled", "");
-    ck(np_store_install("stopwatch"), "install stopwatch", "");
-    ck(np_store_installed("stopwatch"), "stopwatch now installed", "");
+    ck(np_store_count() == 10, "catalog has 10 entries", b);
+
+    snprintf(b, sizeof(b), "user=%d", np_store_user_count());
+    ck(np_store_user_count() == 6, "6 installable packages", b);
+
+    ck(!np_store_installed("pomo"), "pomodoro starts uninstalled", "");
+    ck(np_store_install("pomo"), "install pomodoro", "");
+    ck(np_store_installed("pomo"), "pomodoro now installed", "");
     snprintf(b, sizeof(b), "installed=%d", np_store_installed_count());
     ck(np_store_installed_count() == 1, "one user package installed", b);
-    ck(!np_store_install("nope"), "unknown id rejected", "");
+
+    ck(!np_store_uninstall("calc"), "builtin cannot be removed", "");
+    ck(np_store_uninstall("pomo"), "user package removes", "");
+    ck(!np_store_installed("pomo"), "pomodoro gone", "");
+
+    ck(np_store_toggle("snake") && np_store_installed("snake"), "toggle installs", "");
+    ck(np_store_toggle("snake") && !np_store_installed("snake"), "toggle removes", "");
+
+    snprintf(b, sizeof(b), "focus=%d", np_store_category_count(NP_CAT_FOCUS));
+    ck(np_store_category_count(NP_CAT_FOCUS) == 2, "focus category has 2", b);
+    snprintf(b, sizeof(b), "all=%d", np_store_category_count(NP_CAT_ALL));
+    ck(np_store_category_count(NP_CAT_ALL) == 10, "all category sees everything", b);
+
+    /* state export / import round trip (this is what NVS stores on device) */
+    np_store_install("pomo");
+    np_store_install("reader");
+    char csv[128];
+    np_store_export(csv, sizeof(csv));
+    np_store_reset();
+    int n = np_store_import(csv);
+    snprintf(b, sizeof(b), "%s -> %d", csv, n);
+    ck(n == 2 && np_store_installed("pomo") && np_store_installed("reader"),
+       "export -> reset -> import keeps state", b);
+
+    /* disk usage follows installed set */
+    np_store_reset();
+    np_store_install("pomo");
+    snprintf(b, sizeof(b), "kb=%d", np_store_disk_kb());
+    ck(np_store_disk_kb() == 24 + 31 + 40 + 26 + 21, "disk kb sums installed", b);
+
+    /* .pva manifest reader */
+    const char *mf = "{\"id\":\"pomo\",\"name\":\"Pomodoro\",\"version\":\"1.0.0\"}";
+    char id[24];
+    ck(np_store_manifest_valid(mf), "manifest with id/name/version is valid", "");
+    ck(!np_store_manifest_valid("{\"id\":\"x\"}"), "manifest without version rejected", "");
+    ck(np_store_manifest_get(mf, "id", id, sizeof(id)) && !strcmp(id, "pomo"),
+       "manifest id parsed", id);
+
     np_store_reset();
     ck(np_store_installed_count() == 0, "reset clears user packages", "");
     ck(np_store_installed("calc"), "builtin stays installed", "");
+}
+
+static void test_pomo(void)
+{
+    puts("[pomodoro]");
+    np_pomo_t p;
+    char b[24];
+    np_pomo_init(&p);
+    np_pomo_clock(b, sizeof(b), p.left);
+    ck(p.left == 1500 && !strcmp(b, "25:00"), "starts at 25:00 work", b);
+
+    np_pomo_start(&p);
+    for (int i = 0; i < 1500; i++) np_pomo_tick(&p);
+    ck(p.done == 1 && p.phase == NP_POMO_SHORT && p.left == 300,
+       "work ends -> short break, done=1", np_pomo_phase_name(p.phase));
+    ck(p.running, "cycle auto-continues", "");
+
+    np_pomo_skip(&p);
+    ck(p.phase == NP_POMO_WORK, "skip break -> back to work", "");
+
+    /* four finished focus sessions earn the long break */
+    np_pomo_t q;
+    np_pomo_init(&q);
+    for (int i = 0; i < 7; i++) np_pomo_skip(&q);   /* W,B,W,B,W,B,W */
+    snprintf(b, sizeof(b), "done=%d %s", q.done, np_pomo_phase_name(q.phase));
+    ck(q.done == 4 && q.phase == NP_POMO_LONG, "4th focus earns a long break", b);
+
+    np_pomo_pause(&p);
+    ck(!p.running, "pause stops the clock", "");
+    np_pomo_reset(&p);
+    ck(p.left == np_pomo_total(&p), "reset restores the phase", "");
+}
+
+static void test_snake(void)
+{
+    puts("[snake]");
+    np_snake_t s;
+    char b[32];
+    np_snake_init(&s);
+    snprintf(b, sizeof(b), "len=%d dir=%d", s.len, s.dir);
+    ck(s.len == 3 && s.alive, "starts length 3 heading right", b);
+
+    ck(!np_snake_set_dir(&s, NP_DIR_LEFT), "180 degree turn refused", "");
+    ck(np_snake_set_dir(&s, NP_DIR_UP), "quarter turn allowed", "");
+
+    np_pt_t head0 = s.body[0];
+    np_snake_step(&s);
+    snprintf(b, sizeof(b), "%d,%d -> %d,%d", head0.x, head0.y, s.body[0].x, s.body[0].y);
+    ck(s.body[0].y == head0.y - 1 && s.len == 3, "step moves the head up, length kept", b);
+
+    /* eat: put food right in front of the head */
+    np_snake_init(&s);
+    s.food = (np_pt_t){s.body[0].x + 1, s.body[0].y};
+    np_snake_step(&s);
+    snprintf(b, sizeof(b), "len=%d score=%d", s.len, s.score);
+    ck(s.len == 4 && s.score == 10, "eating grows + scores 10", b);
+
+    /* wall collision */
+    np_snake_init(&s);
+    for (int i = 0; i < NP_SNAKE_W + 2 && s.alive; i++) np_snake_step(&s);
+    ck(!s.alive, "hitting the wall ends the game", "");
+
+    /* self collision: hand-built U shape, head steps into its own body */
+    np_snake_init(&s);
+    s.len = 5;
+    s.body[0] = (np_pt_t){5, 8};
+    s.body[1] = (np_pt_t){4, 8};
+    s.body[2] = (np_pt_t){4, 9};
+    s.body[3] = (np_pt_t){5, 9};
+    s.body[4] = (np_pt_t){6, 9};
+    s.dir = NP_DIR_RIGHT;
+    np_snake_set_dir(&s, NP_DIR_DOWN);
+    np_snake_step(&s);
+    ck(!s.alive, "running into itself ends the game", "");
+
+    snprintf(b, sizeof(b), "%d", np_snake_speed_ms(&s));
+    ck(np_snake_speed_ms(&s) >= 90, "speed floored at 90 ms", b);
+}
+
+static void test_reader(void)
+{
+    puts("[reader]");
+    char pg[1400];
+    const char *txt = "0123456789\nABCDEFG";
+    int used = np_reader_page(txt, 0, 14, pg, sizeof(pg), NULL);
+    char b[32];
+    snprintf(b, sizeof(b), "used=%d", used);
+    ck(used == (int)strlen(txt) && strstr(pg, "0123456789"), "short text fits one page", b);
+    ck(np_reader_pages(txt, 14) == 1, "one page for two lines", "");
+    ck(np_reader_percent(1, 1) == 100, "single page reads 100%", "");
+
+    /* long text must paginate and never lose bytes across pages */
+    static char big[9000];
+    for (int i = 0; i < 8990; i++) big[i] = 'a' + (i % 26);
+    big[8990] = 0;
+    int pages = np_reader_pages(big, 14);
+    snprintf(b, sizeof(b), "pages=%d", pages);
+    ck(pages > 3, "long text splits into several pages", b);
+
+    int at = 0, walked = 0;
+    for (int i = 0; i < pages; i++) {
+        int next = np_reader_page(big, at, 14, pg, sizeof(pg), NULL);
+        if (next <= at) break;
+        walked++;
+        at = next;
+    }
+    snprintf(b, sizeof(b), "walked=%d at=%d", walked, at);
+    ck(walked == pages && at >= 8990, "page walk consumes the whole text", b);
+
+    ck(np_reader_chars_per_line(12) == 22, "12 px fits 22 cells", "");
+    ck(np_reader_chars_per_line(16) == 16, "16 px fits 16 cells", "");
 }
 
 static void test_cal(int y, int m, int days, int wd, const char *name)
@@ -328,17 +480,30 @@ static void test_interaction(void)
     ck(t0 && t1 && t2, "preset 1 min + reset", b);
     np_nav_pop();
 
-    /* store: GET installs, the package shows up on launcher page 2 */
+    /* store: row -> detail -> Install -> app lands on launcher page 2 */
     np_store_reset();
     ui_home();
     np_nav_push("Store", app_store);
-    bool clicked = tap_text(content(), np_t("GET"));
-    bool installed = np_store_installed("stopwatch") || np_store_installed("conv");
+    bool focused = tap_text(content(), np_t("Focus"));   /* category keeps it on screen */
+    bool opened = focused && tap_text(content(), np_t("Pomodoro"));
+    bool detail = opened && np_nav_depth() == 2 && find_text(content(), np_t("Install")) != NULL;
+    bool inst_click = detail && tap_text(content(), np_t("Install"));
+    bool installed = np_store_installed("pomo");
+    snprintf(b, sizeof(b), "open=%d detail=%d click=%d state=%d", opened, detail, inst_click, installed);
+    ck(detail && installed, "store row -> detail -> Install", b);
+
+    /* remove from the same detail page */
+    bool removed = tap_text(content(), np_t("Remove")) && !np_store_installed("pomo");
+    ck(removed, "detail Remove uninstalls the package", "");
     np_nav_pop();
+    np_nav_pop();
+
+    /* reinstall and check the launcher shelf */
+    np_store_install("pomo");
     launcher_show_page(1);
-    bool on_shelf = find_text(content(), np_t("Stopwatch")) || find_text(content(), np_t("Converter"));
-    snprintf(b, sizeof(b), "clicked=%d installed=%d shelf=%d", clicked, installed, on_shelf);
-    ck(clicked && installed && on_shelf, "store GET -> installed -> launcher page 2", b);
+    bool on_shelf = find_text(content(), np_t("Pomodoro")) != NULL;
+    snprintf(b, sizeof(b), "shelf=%d", on_shelf);
+    ck(on_shelf, "installed app shows on launcher page 2", b);
     launcher_show_page(0);
 
     /* theme switch through the settings row */
@@ -394,10 +559,12 @@ static void test_every_app(void)
     puts("[every app builds]");
     np_screen_fn fns[] = {app_notes, app_calc, app_todo, app_calendar, app_weather,
                           app_clock, app_timer, app_files, app_music, app_store,
-                          app_ai, app_settings, app_about, app_stopwatch, app_conv};
+                          app_ai, app_settings, app_about, app_stopwatch, app_conv,
+                          app_pomo, app_snake, app_reader, app_sketch};
     const char *names[] = {"Notes", "Calculator", "To-Do", "Calendar", "Weather",
                            "Clock", "Timer", "Files", "Music", "Store",
-                           "AI", "Settings", "About", "Stopwatch", "Converter"};
+                           "AI", "Settings", "About", "Stopwatch", "Converter",
+                           "Pomodoro", "Snake", "Reader", "Sketch"};
     int n = (int)(sizeof(fns) / sizeof(fns[0]));
     bool all = true;
     for (int i = 0; i < n; i++) {
@@ -408,7 +575,7 @@ static void test_every_app(void)
         if (!ok) { printf("  FAIL  %s produced no content\n", names[i]); fails++; all = false; }
         np_nav_pop();
     }
-    ck(all, "all 15 screens build and pop", "");
+    ck(all, "all 19 screens build and pop", "");
 }
 
 int np_selftest(void)
@@ -421,6 +588,9 @@ int np_selftest(void)
     test_store();
     test_time();
     test_stopwatch();
+    test_pomo();
+    test_snake();
+    test_reader();
     test_router();
     test_interaction();
     test_every_app();

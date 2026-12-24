@@ -53,3 +53,22 @@ UI 壳层 ui/ —— 主题调色板 / 状态栏 / 导航 / Dock / 路由，只�
   指向同号 Montserrat，以保证 `LV_SYMBOL_*` 图标照常显示。
   **新增中文文案后必须重跑 `./tools/gen_fonts.sh`**，否则新汉字会渲染成方框。
 - 切换入口：设置 → 语言 → 界面语言（中文 / English），切换后整屏重建，无需重启。
+
+
+## 应用商店与应用层（V2）
+
+商店不再写死在界面里：`ui/core/np_store.c` 的 `CAT[]` 是目录唯一来源，
+界面（列表 + 详情页）、桌面第 2 页、文件页的 `/apps` 视图都读同一份数据。
+
+- **分类**：`NP_CAT_ALL / FOCUS / TOOL / GAME / SYSTEM`，`np_store_category_count/at()` 负责过滤。
+- **安装状态**：`np_store_install / uninstall / toggle / installed`，系统应用（`NP_PKG_BUILTIN`）不可卸载。
+- **持久化**：`np_store_export()` 输出 `"pomo,reader"` 一行 CSV，`np_store_import()` 读回；
+  设备上写 NVS，模拟器留内存。出厂恢复 = `np_store_reset()`。
+- **`.pva` 包**：ESP32 无 ELF 装载器，所以包是「声明 + 数据」，`manifest.json` 只要
+  `id / name / version` 三键齐全即视为有效（`np_store_manifest_valid/get` 已实现且可测），
+  `entry` 指向固件内置 renderer。详见 `docs/store.md`。
+- **新增应用四件套**：`core/np_xxx.c`（纯逻辑）→ `apps/app_xxx.c`（界面）→ `CAT[]` + `builder_for()`
+  → `ui_launcher.c` 的 `PKG_TILES[]`；文案进 `ui_i18n.c` 后跑 `tools/gen_fonts.sh`。
+
+新增内核：`np_pomo.c`（番茄钟状态机）、`np_snake.c`（16×18 网格、加速与碰撞）、
+`np_reader.c`（UTF-8 分页）。三者都不 include LVGL，自检里各有 5–9 条用例。

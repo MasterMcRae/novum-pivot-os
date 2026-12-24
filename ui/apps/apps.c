@@ -506,7 +506,9 @@ static void f_apps(lv_obj_t *c)
     np_sect(c, "/apps  /  installed packages");
     for (int i = 0; i < np_store_count(); i++) {
         const np_store_app_t *a = np_store_at(i);
-        lv_obj_t *r = np_row(c, a->name, a->sub, false);
+        char meta[48];
+        snprintf(meta, sizeof(meta), "v%s / %d KB", a->version, a->size_kb);
+        lv_obj_t *r = np_row(c, a->name, meta, false);
         np_pill(r, a->installed ? "OK" : "GET", a->installed ? NP_C_OK : NP_C_WARN);
         lv_obj_t *p = lv_obj_get_child(r, -1);
         lv_obj_add_flag(p, LV_OBJ_FLAG_IGNORE_LAYOUT);
@@ -638,17 +640,37 @@ void app_music(lv_obj_t *c)
 }
 
 /* ============================ Store ============================ */
+/* V2: categories, per-app detail page, install / uninstall / open, state that
+ * survives a rebuild. Catalog + state live in core/np_store.c (pure C). */
+
 static np_screen_fn builder_for(const char *id)
 {
-    if (!strcmp(id, "calc")) return app_calc;
-    if (!strcmp(id, "notes")) return app_notes;
-    if (!strcmp(id, "wx")) return app_weather;
+    if (!strcmp(id, "calc"))      return app_calc;
+    if (!strcmp(id, "notes"))     return app_notes;
+    if (!strcmp(id, "wx"))        return app_weather;
+    if (!strcmp(id, "files"))     return app_files;
     if (!strcmp(id, "stopwatch")) return app_stopwatch;
-    if (!strcmp(id, "conv")) return app_conv;
+    if (!strcmp(id, "conv"))      return app_conv;
+    if (!strcmp(id, "pomo"))      return app_pomo;
+    if (!strcmp(id, "snake"))     return app_snake;
+    if (!strcmp(id, "reader"))    return app_reader;
+    if (!strcmp(id, "sketch"))    return app_sketch;
     return app_about;
 }
 
+static int       g_store_cat = NP_CAT_ALL;   /* survives rebuild / re-entry */
 static lv_obj_t *g_store_content;
+
+static const char *cat_name(int c)
+{
+    switch (c) {
+    case NP_CAT_FOCUS:  return "Focus";
+    case NP_CAT_TOOL:   return "Tools";
+    case NP_CAT_GAME:   return "Games";
+    case NP_CAT_SYSTEM: return "System";
+    default:            return "All";
+    }
+}
 
 static void store_open_cb(lv_event_t *e)
 {
@@ -656,28 +678,197 @@ static void store_open_cb(lv_event_t *e)
     np_nav_push(a->name, builder_for(a->id));
 }
 
+static void store_refresh(void)
+{
+    if (!g_store_content || !lv_obj_is_valid(g_store_content)) return;
+    lv_obj_clean(g_store_content);
+    app_store(g_store_content);
+    lv_obj_update_layout(g_store_content);
+}
+
 static void store_get_cb(lv_event_t *e)
 {
     const np_store_app_t *a = (const np_store_app_t *)lv_event_get_user_data(e);
     np_store_install(a->id);
-    lv_obj_t *c = g_store_content;
+    store_refresh();
+}
+
+static void store_cat_cb(lv_event_t *e)
+{
+    g_store_cat = (int)(intptr_t)lv_event_get_user_data(e);
+    store_refresh();
+}
+
+/* ---- detail screen ---- */
+static const np_store_app_t *g_detail_app;
+
+/* screenshot / deep-link helper: pick the app the detail screen shows */
+void app_store_detail_for(const char *id) { g_detail_app = np_store_find(id); }
+
+static void detail_refresh(void)
+{
+    lv_obj_t *c = lv_obj_get_child(lv_screen_active(), 2);
+    if (!c) return;
     lv_obj_clean(c);
-    app_store(c);
+    app_store_detail(c);
     lv_obj_update_layout(c);
+}
+
+static void detail_open_cb(lv_event_t *e)
+{
+    LV_UNUSED(e);
+    if (g_detail_app) np_nav_push(g_detail_app->name, builder_for(g_detail_app->id));
+}
+
+static void detail_install_cb(lv_event_t *e)
+{
+    LV_UNUSED(e);
+    if (!g_detail_app) return;
+    np_store_install(g_detail_app->id);
+    detail_refresh();
+}
+
+static void detail_remove_cb(lv_event_t *e)
+{
+    LV_UNUSED(e);
+    if (!g_detail_app) return;
+    np_store_uninstall(g_detail_app->id);
+    detail_refresh();
+}
+
+void app_store_detail(lv_obj_t *c)
+{
+    const np_store_app_t *a = g_detail_app;
+    if (!a) return;
+
+    lv_obj_t *hero = np_card(c);
+    lv_obj_set_width(hero, lv_pct(100));
+    lv_obj_set_flex_flow(hero, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(hero, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_all(hero, 10, 0);
+    np_icon(hero, a->icon, 46);
+    lv_obj_t *col = np_box(hero);
+    lv_obj_set_flex_grow(col, 1);
+    lv_obj_set_height(col, LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
+    np_lbl_fill(col, a->name, NP_F_B, NP_C_T1);
+    char meta[64];
+    snprintf(meta, sizeof(meta), "v%s  /  %s  /  %d KB", a->version, np_t(cat_name(a->category)),
+             a->size_kb);
+    np_lbl_fill(col, meta, NP_F_XS, NP_C_T3);
+
+    lv_obj_t *desc = np_card(c);
+    lv_obj_set_width(desc, lv_pct(100));
+    lv_obj_set_height(desc, LV_SIZE_CONTENT);
+    lv_obj_set_style_pad_all(desc, 10, 0);
+    lv_obj_t *d = np_lbl_fill(desc, a->desc, NP_F_XS, NP_C_T2);
+    lv_label_set_long_mode(d, LV_LABEL_LONG_WRAP);
+    lv_obj_set_width(d, lv_pct(100));
+
+    /* action row */
+    lv_obj_t *acts = np_box(c);
+    lv_obj_set_size(acts, lv_pct(100), NP_NAV_H);
+    lv_obj_set_flex_flow(acts, LV_FLEX_FLOW_ROW);
+    lv_obj_set_style_pad_column(acts, 8, 0);
+
+    if (a->installed) {
+        lv_obj_t *b = np_btn(acts, "Open", true);
+        lv_obj_set_flex_grow(b, 1);
+        lv_obj_add_event_cb(b, detail_open_cb, LV_EVENT_CLICKED, NULL);
+        if (!(a->flags & NP_PKG_BUILTIN)) {
+            lv_obj_t *rm = np_btn(acts, "Remove", false);
+            lv_obj_set_width(rm, 96);
+            lv_obj_add_event_cb(rm, detail_remove_cb, LV_EVENT_CLICKED, NULL);
+        }
+    } else {
+        lv_obj_t *b = np_btn(acts, "Install", true);
+        lv_obj_set_flex_grow(b, 1);
+        lv_obj_add_event_cb(b, detail_install_cb, LV_EVENT_CLICKED, NULL);
+    }
+
+    lv_obj_t *info = np_card(c);
+    lv_obj_set_width(info, lv_pct(100));
+    lv_obj_set_style_pad_all(info, 9, 0);
+    lv_obj_set_style_pad_row(info, 4, 0);
+    char line[96];
+    np_lbl_fill(info, "PACKAGE", NP_F_XS, NP_C_T3);
+    snprintf(line, sizeof(line), "%s / %s.app", np_t("Entry"), a->id);
+    np_lbl_fill(info, line, NP_F_XS, NP_C_T3);
+    snprintf(line, sizeof(line), "%s / data/apps/%s", np_t("Install path"), a->id);
+    np_lbl_fill(info, line, NP_F_XS, NP_C_T3);
+    np_lbl_fill(info, a->flags & NP_PKG_BUILTIN ? "System app / cannot be removed"
+                                                : "User package / removable",
+                NP_F_XS, NP_C_T3);
+}
+
+static void store_detail_cb(lv_event_t *e)
+{
+    const np_store_app_t *a = (const np_store_app_t *)lv_event_get_user_data(e);
+    g_detail_app = a;
+    np_nav_push(a->name, app_store_detail);
 }
 
 void app_store(lv_obj_t *c)
 {
     g_store_content = c;
-    np_sect(c, "FEATURED");
-    for (int i = 0; i < np_store_count(); i++) {
-        const np_store_app_t *a = np_store_at(i);
+    lv_obj_add_flag(c, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scroll_dir(c, LV_DIR_VER);
+    lv_obj_set_style_pad_bottom(c, 10, 0);
+
+    /* header: installed count + disk usage */
+    lv_obj_t *head = np_card(c);
+    lv_obj_set_width(head, lv_pct(100));
+    lv_obj_set_height(head, LV_SIZE_CONTENT);
+    lv_obj_set_style_pad_all(head, 11, 0);
+    char line[64];
+    snprintf(line, sizeof(line), np_t("%d apps installed / %d KB used"),
+             np_store_total_installed(), np_store_disk_kb());
+    np_lbl_fill(head, line, NP_F_S, NP_C_T1);
+    snprintf(line, sizeof(line), np_t("%d available to install"), np_store_user_count());
+    np_lbl_fill(head, line, NP_F_XS, NP_C_T3);
+
+    /* category chips */
+    lv_obj_t *chips = np_box(c);
+    lv_obj_set_size(chips, lv_pct(100), 34);
+    lv_obj_set_flex_flow(chips, LV_FLEX_FLOW_ROW);
+    lv_obj_set_style_pad_column(chips, 6, 0);
+    for (int i = 0; i < NP_CAT_N; i++) {
+        lv_obj_t *b = lv_button_create(chips);
+        lv_obj_set_flex_grow(b, 1);
+        lv_obj_set_height(b, 32);
+        lv_obj_set_style_radius(b, 10, 0);
+        lv_obj_set_style_shadow_width(b, 0, 0);
+        bool on = (i == g_store_cat);
+        lv_obj_set_style_bg_color(b, lv_color_hex(on ? NP_C_ACC : NP_C_PANEL), 0);
+        lv_obj_set_style_border_width(b, 1, 0);
+        lv_obj_set_style_border_color(b, lv_color_hex(NP_C_LINE), 0);
+        lv_obj_set_style_pad_all(b, 0, 0);
+        lv_obj_t *l = lv_label_create(b);
+        lv_label_set_text(l, np_t(cat_name(i)));
+        lv_obj_set_style_text_font(l, NP_F_XS, 0);
+        lv_label_set_long_mode(l, LV_LABEL_LONG_CLIP);
+        lv_obj_set_style_text_color(l,
+            lv_color_hex(on ? NP_C_ON_ACC : NP_C_T2), 0);
+        lv_obj_set_width(l, lv_pct(100));
+        lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_center(l);
+        lv_obj_add_event_cb(b, store_cat_cb, LV_EVENT_CLICKED, (void *)(intptr_t)i);
+    }
+
+    /* list */
+    int n = np_store_category_count(g_store_cat);
+    np_sect(c, g_store_cat == NP_CAT_ALL ? "ALL APPS" : "CATEGORY");
+    for (int i = 0; i < n; i++) {
+        const np_store_app_t *a = np_store_category_at(g_store_cat, i);
+        if (!a) continue;
         lv_obj_t *r = np_card(c);
         lv_obj_set_width(r, lv_pct(100));
-        lv_obj_set_height(r, 56);
-        lv_obj_set_style_pad_all(r, 9, 0);
+        lv_obj_set_height(r, 60);
+        lv_obj_set_style_pad_all(r, 8, 0);
         lv_obj_set_flex_flow(r, LV_FLEX_FLOW_ROW);
         lv_obj_set_flex_align(r, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+        lv_obj_add_flag(r, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_add_event_cb(r, store_detail_cb, LV_EVENT_CLICKED, (void *)a);
         np_icon(r, a->icon, 34);
 
         lv_obj_t *col = np_box(r);
@@ -685,9 +876,12 @@ void app_store(lv_obj_t *c)
         lv_obj_set_height(col, LV_SIZE_CONTENT);
         lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
         np_lbl_fill(col, a->name, NP_F_B, NP_C_T1);
-        np_lbl_fill(col, a->sub, NP_F_XS, NP_C_T3);
+        char sub[48];
+        snprintf(sub, sizeof(sub), "v%s / %d KB", a->version, a->size_kb);
+        np_lbl_fill(col, sub, NP_F_XS, NP_C_T3);
 
-        lv_obj_t *b = np_btn(r, a->installed ? "OPEN" : "GET", a->installed);
+        const char *lbl = (a->flags & NP_PKG_BUILTIN) || a->installed ? "OPEN" : "GET";
+        lv_obj_t *b = np_btn(r, lbl, a->installed);
         lv_obj_set_size(b, 62, 34);
         lv_obj_set_style_text_font(b, NP_F_XS, 0);
         lv_obj_add_event_cb(b, a->installed ? store_open_cb : store_get_cb,
@@ -695,7 +889,8 @@ void app_store(lv_obj_t *c)
     }
 
     np_sect(c, "LOCAL PACKAGES / .pva");
-    lv_obj_t *hint = np_lbl_fill(c, "Drop a .pva into /apps and it installs on next boot (D3).",
+    lv_obj_t *hint = np_lbl_fill(c, "Drop a .pva folder into /sdcard/pva; the installer "
+                                    "reads its manifest on next boot (D3).",
                                  NP_F_XS, NP_C_T3);
     lv_label_set_long_mode(hint, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(hint, lv_pct(100));

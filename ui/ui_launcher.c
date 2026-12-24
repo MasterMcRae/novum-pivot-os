@@ -41,7 +41,16 @@ static tile_t TILES0[] = {
     {"AI",         NP_ICON_AI,       app_ai},
 };
 
-/* page 1: installed packages, then the reserved hardware slots */
+/* page 1: installed packages (from the store's own state), then reserved slots */
+typedef struct { const char *id; const char *name; int icon; np_screen_fn fn; } pkg_tile_t;
+static pkg_tile_t PKG_TILES[] = {
+    {"stopwatch", "Stopwatch", NP_ICON_STOPWATCH, app_stopwatch},
+    {"conv",      "Converter", NP_ICON_CONVERT,   app_conv},
+    {"pomo",      "Pomodoro",  NP_ICON_POMO,      app_pomo},
+    {"snake",     "Snake",     NP_ICON_GAME,      app_snake},
+    {"reader",    "Reader",    NP_ICON_BOOK,      app_reader},
+    {"sketch",    "Sketch",    NP_ICON_SKETCH,    app_sketch},
+};
 static tile_t TILES1[PER_PAGE];
 static tile_t TILES1R[PER_PAGE];
 static int    n1, n1r;
@@ -55,8 +64,9 @@ void launcher_show_page(int p)
 static void build_page1(void)
 {
     n1 = 0;
-    if (np_store_installed("stopwatch")) TILES1[n1++] = (tile_t){"Stopwatch", NP_ICON_STOPWATCH, app_stopwatch};
-    if (np_store_installed("conv"))      TILES1[n1++] = (tile_t){"Converter", NP_ICON_CONVERT,   app_conv};
+    for (size_t i = 0; i < sizeof(PKG_TILES) / sizeof(PKG_TILES[0]) && n1 < PER_PAGE; i++)
+        if (np_store_installed(PKG_TILES[i].id))
+            TILES1[n1++] = (tile_t){PKG_TILES[i].name, PKG_TILES[i].icon, PKG_TILES[i].fn};
 
     n1r = 0;
     TILES1R[n1r++] = (tile_t){"Games",   NP_ICON_GAME,   stub};

@@ -38,6 +38,13 @@ void app_ai(lv_obj_t *c);
 void app_about(lv_obj_t *c);
 void app_stopwatch(lv_obj_t *c);
 void app_conv(lv_obj_t *c);
+void app_pomo(lv_obj_t *c);
+void app_snake(lv_obj_t *c);
+void app_reader(lv_obj_t *c);
+void app_sketch(lv_obj_t *c);
+void app_store_detail(lv_obj_t *c);
+void app_store_detail_for(const char *id);
+void np_pm_format(char *out, size_t n, int sec);
 void np_sw_format(char *out, size_t n, uint32_t ms);
 
 #ifdef __cplusplus
