@@ -1771,7 +1771,10 @@ if(h==='grid'){document.getElementById('segMode').querySelector('[data-mode="gri
 else if(document.getElementById(h)){render('home',{push:false,hash:false});setTimeout(()=>{document.querySelectorAll('.navi').forEach(n=>n.classList.toggle('on',n.dataset.chap===h));const el=document.getElementById(h);if(el)el.scrollIntoView()},120)}
 else if(h==='light'||h==='dark'){setTheme(h);render('home',{push:false})}
 else if(screens[h]){render(h,{push:false,hash:false});setTimeout(()=>{const el=document.getElementById('s06');if(el)el.scrollIntoView();document.querySelectorAll('.navi').forEach(n=>n.classList.toggle('on',n.dataset.chap==='s06'))},120)}
-else{render('home',{push:false})}
+else{render('home',{push:false});
+  setTimeout(()=>{const el=document.getElementById('s00');
+    if(el)el.scrollIntoView();
+    document.querySelectorAll('.navi').forEach(n=>n.classList.toggle('on',n.dataset.chap==='s00'));},140)}
 const T={
 
 /* —— everyday apps —— */
@@ -2579,9 +2582,13 @@ render=function(id,opt){ _render(id,opt); if(LANG==='zh'){ trAll(document.getEle
   document.querySelectorAll('#spec .bd ul').forEach(u=>u.style.display='none'); } };
 
 /* boot language */
-let savedLang='zh';
+/* default language: Chinese, unless the browser asks for English.
+ * An explicit ?lang= or a previous manual switch wins over the browser. */
+const navEn=(function(){try{const l=(navigator.languages&&navigator.languages[0])||navigator.language||'';return /^en/i.test(l)}catch(e){return false}})();
+const autoLang=navEn?'en':'zh';
+let savedLang=autoLang;
 const ql=(location.search.match(/[?&]lang=(en|zh)/)||[])[1];
-try{savedLang=ql||localStorage.getItem('pivotum.lang')||'zh'}catch(e){savedLang=ql||'zh'}
+try{savedLang=ql||localStorage.getItem('pivotum.lang')||autoLang}catch(e){savedLang=ql||autoLang}
 applyLang(savedLang);
 if(savedLang==='zh'){ render(cur,{push:false,hash:false}); }
 
