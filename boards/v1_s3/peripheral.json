@@ -1,0 +1,9 @@
+{
+  "profile": "v1-default",
+  "dock": { "bus": "i2c", "addr_range": ["0x30", "0x3F"], "id_resistor": true, "hotplug": true },
+  "peripherals": [
+    { "id": "env.sht30",  "type": "sensor",  "model": "SHT30",  "bus": "i2c", "addr": "0x44", "rail": "3V3" },
+    { "id": "env.ws2812", "type": "light",   "model": "WS2812B","bus": "rmt", "pin": 13,        "rail": "5V"  },
+    { "id": "io.rc522",   "type": "rfid",    "model": "RC522",  "bus": "spi", "cs": 41,         "rail": "3V3" }
+  ]
+}

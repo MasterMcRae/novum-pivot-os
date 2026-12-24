@@ -1,0 +1,158 @@
+/**
+ * Host simulator: renders the Novum Pivot OS UI at 320 x 480 with LVGL,
+ * dumps one BMP per screen and runs the self-check.
+ *
+ * build:  ./sim/build.sh [path-to-lvgl]
+ * shots:  ./sim/out/np_sim shots
+ * test:   ./sim/out/np_sim --test
+ */
+#include "lvgl.h"
+#include "ui.h"
+#include "ui_theme.h"
+#include "core.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#define W 320
+#define H 480
+
+static uint32_t fb[W * H];
+static uint32_t t0;
+
+static uint32_t tick_cb(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    uint32_t now = (uint32_t)(ts.tv_sec * 1000u + ts.tv_nsec / 1000000u);
+    if (!t0) t0 = now;
+    return now - t0;
+}
+
+static void flush_cb(lv_display_t *d, const lv_area_t *a, uint8_t *px)
+{
+    LV_UNUSED(a);
+    LV_UNUSED(px);
+    lv_display_flush_ready(d);
+}
+
+static void pump(int frames)
+{
+    for (int i = 0; i < frames; i++) {
+        lv_timer_handler();
+        lv_tick_inc(8);
+    }
+    lv_obj_invalidate(lv_screen_active());
+    lv_refr_now(NULL);
+}
+
+static void save_bmp(const char *dir, const char *name)
+{
+    char path[512];
+    snprintf(path, sizeof(path), "%s/%s.bmp", dir, name);
+
+    FILE *f = fopen(path, "wb");
+    if (!f) { fprintf(stderr, "cannot write %s\n", path); return; }
+
+    const int row = (W * 3 + 3) & ~3;
+    const int size = row * H;
+    unsigned char hdr[54] = { 'B', 'M' };
+    int file = 54 + size;
+    memcpy(hdr + 2, &file, 4);
+    int off = 54; memcpy(hdr + 10, &off, 4);
+    int ihs = 40; memcpy(hdr + 14, &ihs, 4);
+    int w = W, h = H; memcpy(hdr + 18, &w, 4); memcpy(hdr + 22, &h, 4);
+    short planes = 1, bpp = 24;
+    memcpy(hdr + 26, &planes, 2); memcpy(hdr + 28, &bpp, 2);
+    memcpy(hdr + 34, &size, 4);
+    fwrite(hdr, 1, 54, f);
+
+    unsigned char *line = calloc(1, row);
+    for (int y = H - 1; y >= 0; y--) {
+        for (int x = 0; x < W; x++) {
+            uint32_t px = fb[y * W + x];
+            line[x * 3 + 0] = (px >> 0) & 0xFF;
+            line[x * 3 + 1] = (px >> 8) & 0xFF;
+            line[x * 3 + 2] = (px >> 16) & 0xFF;
+        }
+        fwrite(line, 1, row, f);
+    }
+    free(line);
+    fclose(f);
+    printf("  %s\n", path);
+}
+
+typedef struct { const char *name; const char *title; np_screen_fn fn; } shot_t;
+
+static const shot_t SHOTS[] = {
+    {"02_notes",      "Notes",        app_notes},
+    {"03_calculator", "Calculator",   app_calc},
+    {"04_todo",       "To-Do",        app_todo},
+    {"05_calendar",   "Calendar",     app_calendar},
+    {"06_timer",      "Timer",        app_timer},
+    {"07_stopwatch",  "Stopwatch",    app_stopwatch},
+    {"08_converter",  "Converter",    app_conv},
+    {"09_store",      "Store",        app_store},
+    {"10_settings",   "Settings",     app_settings},
+    {"11_weather",    "Weather",      app_weather},
+    {"12_clock",      "Clock",        app_clock},
+    {"13_files",      "Files",        app_files},
+    {"14_music",      "Music",        app_music},
+    {"15_ai",         "Ask Novum",    app_ai},
+    {"16_about",      "About device", app_about},
+};
+
+int main(int argc, char **argv)
+{
+    const char *out = (argc > 1 && strcmp(argv[1], "--test")) ? argv[1] : "shots";
+
+    lv_init();
+    lv_tick_set_cb(tick_cb);
+
+    lv_display_t *d = lv_display_create(W, H);
+    lv_display_set_color_format(d, LV_COLOR_FORMAT_XRGB8888);
+    lv_display_set_flush_cb(d, flush_cb);
+    lv_display_set_buffers(d, fb, NULL, sizeof(fb), LV_DISPLAY_RENDER_MODE_DIRECT);
+
+    np_time_override(2026, 12, 24);
+    ui_init();
+    pump(10);
+
+    if (argc > 1 && !strcmp(argv[1], "--test")) {
+        int fails = np_selftest();
+        return fails ? 1 : 0;
+    }
+
+    save_bmp(out, "01_launcher");
+    launcher_show_page(1);
+    pump(8);
+    save_bmp(out, "01b_launcher_page2");
+    launcher_show_page(0);
+    pump(8);
+
+    for (size_t i = 0; i < sizeof(SHOTS) / sizeof(SHOTS[0]); i++) {
+        ui_home();
+        pump(4);
+        np_nav_push(SHOTS[i].title, SHOTS[i].fn);
+        pump(12);
+        save_bmp(out, SHOTS[i].name);
+    }
+
+    /* light theme pass */
+    np_theme_set(true);
+    ui_rebuild();
+    ui_home();
+    pump(10);
+    save_bmp(out, "17_launcher_light");
+    np_nav_push("Settings", app_settings);
+    pump(10);
+    save_bmp(out, "18_settings_light");
+    np_nav_pop();
+    np_theme_set(false);
+    ui_rebuild();
+    pump(6);
+
+    puts("done");
+    return 0;
+}

@@ -1,0 +1,7 @@
+sim/out/
+third_party/
+firmware/build/
+firmware/sdkconfig
+firmware/sdkconfig.old
+*.o
+shots/*.bmp

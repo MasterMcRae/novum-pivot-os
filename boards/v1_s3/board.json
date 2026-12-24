@@ -1,0 +1,28 @@
+{
+  "board": "novum-pivot-v1-s3",
+  "name": "Novum Pivot V1",
+  "chip": "esp32s3",
+  "flash_mb": 16,
+  "psram_mb": 8,
+  "canvas": { "native": [320, 480], "scale": 1.0 },
+  "display": {
+    "driver": "st7796",
+    "bus": "i80",
+    "data_width": 8,
+    "pclk_hz": 40000000,
+    "width": 320, "height": 480,
+    "color": "rgb565",
+    "pins": { "d0": 4, "d1": 5, "d2": 6, "d3": 7, "d4": 15, "d5": 16, "d6": 17, "d7": 18,
+              "wr": 21, "cs": 47, "dc": 48, "rst": 14, "backlight": 38 },
+    "invert": false, "bgr": false
+  },
+  "touch": { "driver": "gt911", "bus": "i2c", "addr": "0x5D", "int": 41, "rst": 14, "points": 5 },
+  "i2c": { "sda": 39, "scl": 40, "hz": 400000 },
+  "audio": { "codec": "es8311", "amp": "ns4150b",
+             "i2s": { "bclk": 1, "ws": 2, "dout": 42, "din": 9 }, "mic": "dual-mems" },
+  "power": { "pmic": "axp2101", "battery_mah": 2000, "charge_ma": 500 },
+  "storage": { "sdio": { "clk": 10, "cmd": 11, "d0": 12, "width": 1 } },
+  "keys": { "boot": 0, "user": 8 },
+  "led": { "rgb": 13 },
+  "uart0": { "tx": 43, "rx": 44 }
+}

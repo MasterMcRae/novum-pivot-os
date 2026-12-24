@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1536 480" width="1536" height="480">
+  <g transform="translate(64,152) scale(0.5)">
+    <g fill="#3FB6A8" fill-rule="evenodd"><path d="M74 68 H308 A130 130 0 0 1 308 328 H150 V396 H74 Z M150 144 H308 A54 54 0 0 1 308 252 H150 Z"/></g>
+    <g fill="#0E8C7E"><rect x="24" y="396" width="464" height="76" rx="14"/></g>
+  </g>
+  <text x="372" y="352" font-family="-apple-system,Segoe UI,Inter,Helvetica Neue,Arial,sans-serif"
+        font-size="136" font-weight="700" letter-spacing="-3" fill="#0E1116">Pivotum OS</text>
+</svg>
