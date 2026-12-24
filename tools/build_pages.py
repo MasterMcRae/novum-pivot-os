@@ -102,7 +102,7 @@ def main() -> int:
     figs = []
     for p in shots:
         t = SHOT_TITLES.get(p.stem, p.stem)
-        figs.append(f'<figure><img src="shots/{p.name}" alt="{t}" loading="lazy">'
+        figs.append(f'<figure><img src="shots/{p.name}" alt="{t}">'
                     f'<figcaption>{t} · 320×480</figcaption></figure>')
     page(out, "screens.html", "Novum Pivot OS — 界面截图",
          f'<h1>界面截图</h1><p>模拟器逐屏渲染，原生 320×480，深浅两套主题。<br>'
