@@ -45,10 +45,12 @@ novum-pivot-os/
 |---|---|
 | 仓库 | https://gitee.com/mr-zhang37309651/novum-pivot-os |
 | 设计手册（仓库内单文件） | `manual-v1.9.html` |
-| 设计手册（公网免登） | https://gicp.fun/s/jzgkwo/ |
+| 网页预览（落地页 + 手册 + 截图） | https://gicp.fun/s/c677n2 |
+| 设计手册（公网免登，单文件） | https://gicp.fun/s/jzgkwo/ |
 | 界面总览 | `shots/contact_sheet.png` |
 
-仓库根目录的 `index.html` 是落地页，Gitee Pages 开启后即为站点首页。
+仓库根目录的 `index.html` 是落地页，`manual-v1.9.html` 是设计手册单文件；
+Gitee Pages 开启后（仓库 → 服务 → Gitee Pages → 部署 `main` 分支）即为站点首页。
 
 ## 快速开始
 
