@@ -47,7 +47,7 @@ novum-pivot-os/
 |---|---|
 | 仓库 | https://gitee.com/mr-zhang37309651/novum-pivot-os |
 | 设计手册（仓库内单文件） | `manual-v1.9.html` |
-| 网页预览（落地页 + 手册 + 截图） | https://gicp.fun/s/c677n2 |
+| 网页预览（落地页 + 手册 + 截图） | https://gicp.fun/s/m6t2uo |
 | 设计手册（公网免登，单文件） | https://gicp.fun/s/jzgkwo/ |
 | 界面总览 | `shots/contact_sheet.png` |
 
