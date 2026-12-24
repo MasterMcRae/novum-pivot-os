@@ -39,6 +39,17 @@ novum-pivot-os/
 └─ shots/                         19 张 320×480 截图 + contact_sheet.png 拼图
 ```
 
+## 仓库与在线预览
+
+| 入口 | 地址 |
+|---|---|
+| 仓库 | https://gitee.com/mr-zhang37309651/novum-pivot-os |
+| 设计手册（仓库内单文件） | `manual-v1.9.html` |
+| 设计手册（公网免登） | https://gicp.fun/s/jzgkwo/ |
+| 界面总览 | `shots/contact_sheet.png` |
+
+仓库根目录的 `index.html` 是落地页，Gitee Pages 开启后即为站点首页。
+
 ## 快速开始
 
 **1) 先跑自检（不需要板子）**
