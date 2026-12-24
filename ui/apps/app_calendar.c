@@ -1,6 +1,7 @@
 #include "ui.h"
 #include "ui_theme.h"
 #include "core.h"
+#include "ui_i18n.h"
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -49,7 +50,8 @@ void app_calendar(lv_obj_t *c)
     nav_btn(head, LV_SYMBOL_LEFT, prev_cb);
 
     char title[32];
-    snprintf(title, sizeof(title), "%s %d", MON[g_m - 1], g_y);
+    if (np_is_zh()) snprintf(title, sizeof(title), "%d 年 %d 月", g_y, g_m);
+    else            snprintf(title, sizeof(title), "%s %d", MON[g_m - 1], g_y);
     lv_obj_t *tl = np_label(head, title, NP_F_B, NP_C_T1);
     lv_obj_set_style_text_letter_space(tl, 1, 0);
 
@@ -60,6 +62,8 @@ void app_calendar(lv_obj_t *c)
     lv_obj_set_size(wd, lv_pct(100), 16);
     lv_obj_set_flex_flow(wd, LV_FLEX_FLOW_ROW);
     const char *wns[] = {"M", "T", "W", "T", "F", "S", "S"};
+    if (np_is_zh()) { static const char *zw[] = {"一", "二", "三", "四", "五", "六", "日"};
+        for (int i = 0; i < 7; i++) wns[i] = zw[i]; }
     for (int i = 0; i < 7; i++) {
         lv_obj_t *l = np_label(wd, wns[i], NP_F_XS, NP_C_T3);
         lv_obj_set_width(l, 40);

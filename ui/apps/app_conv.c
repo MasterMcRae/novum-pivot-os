@@ -93,8 +93,11 @@ void app_conv(lv_obj_t *c)
         lv_obj_set_style_radius(b, 10, 0);
         lv_obj_set_style_shadow_width(b, 0, 0);
         lv_obj_t *l = lv_label_create(b);
-        lv_label_set_text(l, cn[i]);
+        lv_label_set_text(l, np_t(cn[i]));
         lv_obj_set_style_text_font(l, NP_F_XS, 0);
+        lv_obj_set_width(l, lv_pct(100));
+        lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_set_style_pad_all(b, 0, 0);
         lv_obj_center(l);
         lv_obj_add_event_cb(b, cat_cb, LV_EVENT_CLICKED, (void *)(intptr_t)i);
         cv_tabs[i] = b;

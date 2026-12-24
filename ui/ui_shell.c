@@ -4,6 +4,7 @@
  */
 #include "ui.h"
 #include "ui_theme.h"
+#include "ui_i18n.h"
 #include "core.h"
 
 #define STACK_MAX 6
@@ -136,7 +137,7 @@ static void render_depth(void)
     if (app) {
         lv_obj_remove_flag(g_nav, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(g_dock, LV_OBJ_FLAG_HIDDEN);
-        lv_label_set_text(g_title, g_stack[g_depth - 1].title);
+        lv_label_set_text(g_title, np_t(g_stack[g_depth - 1].title));
     } else {
         lv_obj_add_flag(g_nav, LV_OBJ_FLAG_HIDDEN);
         lv_obj_remove_flag(g_dock, LV_OBJ_FLAG_HIDDEN);
@@ -185,6 +186,9 @@ void ui_home(void)
 
 void ui_init(void)
 {
+    static bool booted;
+    np_fonts_init();
+    if (!booted) { np_lang_set(NP_LANG_ZH); booted = true; }  /* 中文是出厂默认语言 */
     g_scr = lv_screen_active();
     np_screen_style(g_scr);
     lv_obj_set_flex_flow(g_scr, LV_FLEX_FLOW_COLUMN);

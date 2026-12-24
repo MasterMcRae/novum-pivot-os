@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "lvgl.h"
+#include "ui_i18n.h"
 
 #define NP_W 320
 #define NP_H 480
@@ -15,12 +16,18 @@
 #define NP_DOCK_H  51
 #define NP_M       11
 
-#define NP_F_H1   (&lv_font_montserrat_28)
-#define NP_F_H2   (&lv_font_montserrat_24)
-#define NP_F_T20  (&lv_font_montserrat_20)
-#define NP_F_B    (&lv_font_montserrat_16)
-#define NP_F_S    (&lv_font_montserrat_14)
-#define NP_F_XS   (&lv_font_montserrat_12)
+/* Text faces: Noto Sans SC subsets (ASCII + CJK) with Montserrat as the
+ * fallback for LV_SYMBOL_* glyphs. np_fonts_init() must run before the first
+ * label is built (ui_init does it). */
+extern lv_font_t npf_12, npf_14, npf_16, npf_20, npf_24, npf_28;
+void np_fonts_init(void);
+
+#define NP_F_H1   (&npf_28)
+#define NP_F_H2   (&npf_24)
+#define NP_F_T20  (&npf_20)
+#define NP_F_B    (&npf_16)
+#define NP_F_S    (&npf_14)
+#define NP_F_XS   (&npf_12)
 
 typedef struct {
     uint32_t bg, panel, panel2, line;

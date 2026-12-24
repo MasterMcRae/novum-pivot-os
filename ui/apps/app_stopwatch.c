@@ -32,7 +32,7 @@ static void sw_paint(void)
         lv_label_set_text(sw_big, b);
     }
     if (sw_state && lv_obj_is_valid(sw_state))
-        lv_label_set_text(sw_state, g_run ? "Running" : (g_acc ? "Paused" : "Ready"));
+        lv_label_set_text(sw_state, np_t(g_run ? "Running" : (g_acc ? "Paused" : "Ready")));
 
     if (sw_col && lv_obj_is_valid(sw_col)) {
         lv_obj_clean(sw_col);

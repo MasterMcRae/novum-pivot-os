@@ -10,11 +10,10 @@ mkdir -p "$OUT" "$OUT/obj"
 CC=${CC:-gcc}
 CFLAGS="-O2 -std=gnu11 -Wall -Wextra -Wno-unused-parameter -Wno-sign-compare -DLV_CONF_INCLUDE_SIMPLE -I sim -I ui -I ui/core -I $LVGL"
 
-SRC="$(find "$LVGL/src" -name '*.c') $(ls ui/*.c ui/apps/*.c ui/core/*.c) sim/main.c"
+SRC="$(find "$LVGL/src" -name '*.c') $(ls ui/*.c ui/apps/*.c ui/core/*.c ui/fonts/*.c) sim/main.c"
 objs=()
-i=0
 for f in $SRC; do
-  o="$OUT/obj/$i.o"; i=$((i+1))
+  o="$OUT/obj/$(echo "$f" | tr "/." "__").o"
   objs+=("$o")
   [ -f "$o" ] && [ "$o" -nt "$f" ] && continue
   $CC $CFLAGS -c "$f" -o "$o" &

@@ -1,4 +1,22 @@
 #include "ui_theme.h"
+#include "ui_i18n.h"
+
+/* ---- fonts: generated Noto Sans SC subsets, Montserrat fallback for symbols ---- */
+extern const lv_font_t np_font_12, np_font_14, np_font_16, np_font_20, np_font_24, np_font_28;
+lv_font_t npf_12, npf_14, npf_16, npf_20, npf_24, npf_28;
+static bool s_fonts;
+
+void np_fonts_init(void)
+{
+    if (s_fonts) return;
+    npf_12 = np_font_12; npf_12.fallback = &lv_font_montserrat_12;
+    npf_14 = np_font_14; npf_14.fallback = &lv_font_montserrat_14;
+    npf_16 = np_font_16; npf_16.fallback = &lv_font_montserrat_16;
+    npf_20 = np_font_20; npf_20.fallback = &lv_font_montserrat_20;
+    npf_24 = np_font_24; npf_24.fallback = &lv_font_montserrat_24;
+    npf_28 = np_font_28; npf_28.fallback = &lv_font_montserrat_28;
+    s_fonts = true;
+}
 
 /* ---------------- palettes ---------------- */
 /* the dark palette is live from the first instruction: ui_init() may run before
@@ -76,7 +94,7 @@ lv_obj_t *np_card(lv_obj_t *parent)
 lv_obj_t *np_label(lv_obj_t *parent, const char *txt, const lv_font_t *f, uint32_t color)
 {
     lv_obj_t *l = lv_label_create(parent);
-    lv_label_set_text(l, txt);
+    lv_label_set_text(l, np_t(txt));
     lv_obj_set_style_text_font(l, f, 0);
     lv_obj_set_style_text_color(l, lv_color_hex(color), 0);
     return l;
@@ -92,8 +110,8 @@ lv_obj_t *np_lbl_fill(lv_obj_t *parent, const char *txt, const lv_font_t *f, uin
 
 lv_obj_t *np_sect(lv_obj_t *parent, const char *txt)
 {
-    lv_obj_t *l = np_label(parent, txt, NP_F_XS, NP_C_T3);
-    lv_obj_set_style_text_letter_space(l, 1, 0);
+    lv_obj_t *l = np_label(parent, txt, np_is_zh() ? NP_F_S : NP_F_XS, NP_C_T3);
+    lv_obj_set_style_text_letter_space(l, np_is_zh() ? 0 : 1, 0);
     lv_obj_set_style_pad_top(l, 6, 0);
     return l;
 }
@@ -157,7 +175,7 @@ lv_obj_t *np_btn(lv_obj_t *parent, const char *txt, bool primary)
     }
     lv_obj_set_style_text_font(b, NP_F_B, 0);
     lv_obj_t *l = lv_label_create(b);
-    lv_label_set_text(l, txt);
+    lv_label_set_text(l, np_t(txt));
     lv_obj_center(l);
     return b;
 }

@@ -34,3 +34,22 @@ UI 壳层 ui/ —— 主题调色板 / 状态栏 / 导航 / Dock / 路由，只�
 
 **下一步的边界**：`.pva` 包（JSON 描述界面）与商店安装是第 3 个交付点；
 在那之前不引入任何动态内存里的脚本运行时，避免把首版稳定性赌在没验证过的解释器上。
+
+## 多语言（i18n）
+
+界面文案不写死在调用点：所有可见字符串以**英文原文为键**，经 `np_t()` 查表
+（`ui/ui_i18n.c` 的 `TBL[]`）返回当前语言文本，默认 `NP_LANG_ZH`（中文）。
+
+- 覆盖层面：`np_label()` / `np_btn()` 内部已调用 `np_t()`，所以 `np_sect / np_row / np_pill /
+  np_lbl_fill` 全部自动翻译；导航标题在入栈时存英文原文，`render_depth()` 出栈时再翻译，
+  切换语言后 `ui_rebuild()` 重新入栈即可整屏换语言。
+- 格式化串同样入表（如 `"%d left"` → `"剩 %d 项"`），调用点写成
+  `snprintf(buf, sizeof buf, np_t("%d left"), n)`。
+- 日期与月历由 `core/np_time.c` 与 `app_calendar.c` 按语言分支：中文 `12月24日 周四` /
+  `2026 年 12 月` / 表头 `一二三四五六日`；英文 `THU / 24 DEC 2026` / `DECEMBER 2026`。
+- 字库：Montserrat 无 CJK，故用 `tools/gen_fonts.sh` 从 Noto Sans SC 抽出
+  **ASCII + 302 个实际用到的汉字**，生成 12/14/16/20/24/28 六档 `bpp4` 字体
+  （`ui/fonts/np_font_*.c`）；`ui_theme.c` 里复制一份运行时可写字体并把 `fallback`
+  指向同号 Montserrat，以保证 `LV_SYMBOL_*` 图标照常显示。
+  **新增中文文案后必须重跑 `./tools/gen_fonts.sh`**，否则新汉字会渲染成方框。
+- 切换入口：设置 → 语言 → 界面语言（中文 / English），切换后整屏重建，无需重启。

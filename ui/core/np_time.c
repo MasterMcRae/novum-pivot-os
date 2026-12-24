@@ -1,4 +1,5 @@
 #include "../core.h"
+#include "../ui_i18n.h"
 #include <time.h>
 #include <stdio.h>
 #include <string.h>
@@ -30,7 +31,12 @@ void np_time_date(char *out, size_t n)
     int wd = t.tm_wday, mo = t.tm_mon;
     if (wd < 0 || wd > 6) wd = 0;
     if (mo < 0 || mo > 11) mo = 0;
-    snprintf(out, n, "%s / %02d %s %d", WD[wd], t.tm_mday, MO[mo], t.tm_year + 1900);
+    if (np_is_zh()) {
+        static const char *ZW[] = {"日", "一", "二", "三", "四", "五", "六"};
+        snprintf(out, n, "%d月%d日 周%s", mo + 1, t.tm_mday, ZW[wd]);
+    } else {
+        snprintf(out, n, "%s / %02d %s %d", WD[wd], t.tm_mday, MO[mo], t.tm_year + 1900);
+    }
 }
 
 void np_time_ymd(int *y, int *m, int *d)

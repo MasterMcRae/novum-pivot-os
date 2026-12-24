@@ -5,7 +5,9 @@ from PIL import Image
 
 files = sorted(glob.glob("shots/*.bmp"))
 if not files:
-    sys.exit("no shots/*.bmp — run ./sim/out/np_sim shots first")
+    files = sorted(f for f in glob.glob("shots/*.png") if "contact_sheet" not in f)
+if not files:
+    sys.exit("no shots/*.bmp or *.png — run ./sim/out/np_sim shots first")
 ims = [Image.open(f).convert("RGB") for f in files]
 cols = 6
 rows = (len(ims) + cols - 1) // cols

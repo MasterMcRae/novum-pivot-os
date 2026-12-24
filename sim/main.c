@@ -153,6 +153,25 @@ int main(int argc, char **argv)
     ui_rebuild();
     pump(6);
 
+    /* english pass — the same screens in the second language */
+    np_lang_set(NP_LANG_EN);
+    ui_rebuild();
+    ui_home();
+    pump(10);
+    save_bmp(out, "19_launcher_en");
+    np_nav_push("Settings", app_settings);
+    pump(10);
+    save_bmp(out, "20_settings_en");
+    np_nav_pop();
+    np_nav_push("Store", app_store);
+    pump(10);
+    save_bmp(out, "21_store_en");
+    np_nav_pop();
+    np_lang_set(NP_LANG_ZH);
+    ui_rebuild();
+    ui_home();
+    pump(4);
+
     puts("done");
     return 0;
 }

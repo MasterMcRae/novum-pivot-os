@@ -137,7 +137,11 @@ static void test_time(void)
     np_time_hhmm(t, sizeof(t));
     np_time_date(d, sizeof(d));
     ck(!strcmp(t, "09:41"), "override clock 09:41", t);
-    ck(!strcmp(d, "THU / 24 DEC 2026"), "override date", d);
+    ck(!strcmp(d, np_is_zh() ? "12月24日 周四" : "THU / 24 DEC 2026"), "override date", d);
+    np_lang_set(NP_LANG_EN);
+    np_time_date(d, sizeof(d));
+    ck(!strcmp(d, "THU / 24 DEC 2026"), "override date (en)", d);
+    np_lang_set(NP_LANG_ZH);
 
     test_cal(2026, 12, 31, 1, "Dec 2026: 31 days, starts Tuesday");
     test_cal(2024, 2, 29, 3, "Feb 2024 leap: 29 days, starts Thursday");
@@ -290,9 +294,11 @@ static void test_interaction(void)
     /* notes: the button that used to be dead now appends a note */
     ui_home();
     np_nav_push("Notes", app_notes);
-    int before = count_text(content(), "Untitled note 4");
-    tap_text(content(), "+  New note");
-    int after = count_text(content(), "Untitled note 4");
+    char note4[32];
+    snprintf(note4, sizeof(note4), np_t("Untitled note %d"), 4);
+    int before = count_text(content(), note4);
+    tap_text(content(), np_t("+  New note"));
+    int after = count_text(content(), note4);
     snprintf(b, sizeof(b), "%d -> %d", before, after);
     ck(before == 0 && after == 1, "'+ New note' appends a card", b);
     np_nav_pop();
@@ -300,9 +306,12 @@ static void test_interaction(void)
     /* to-do: tapping a row toggles it, the pill count follows */
     ui_home();
     np_nav_push("To-Do", app_todo);
-    bool pill_before = find_text(content(), "2 left") != NULL;
-    tap_text(content(), "Flash the V1 board");
-    bool pill_after = find_text(content(), "3 left") != NULL;
+    char p2[24], p3[24];
+    snprintf(p2, sizeof(p2), np_t("%d left"), 2);
+    snprintf(p3, sizeof(p3), np_t("%d left"), 3);
+    bool pill_before = find_text(content(), p2) != NULL;
+    tap_text(content(), np_t("Flash the V1 board"));
+    bool pill_after = find_text(content(), p3) != NULL;
     snprintf(b, sizeof(b), "before=%d after=%d", pill_before, pill_after);
     ck(pill_before && pill_after, "tapping a task flips it and the count", b);
     np_nav_pop();
@@ -311,9 +320,9 @@ static void test_interaction(void)
     ui_home();
     np_nav_push("Timer", app_timer);
     bool t0 = find_text(content(), "05:00") != NULL;
-    tap_text(content(), "1 min");
+    tap_text(content(), np_t("1 min"));
     bool t1 = find_text(content(), "01:00") != NULL;
-    tap_text(content(), "Reset");
+    tap_text(content(), np_t("Reset"));
     bool t2 = find_text(content(), "01:00") != NULL;   /* reset keeps the preset */
     snprintf(b, sizeof(b), "start=%d preset=%d reset=%d", t0, t1, t2);
     ck(t0 && t1 && t2, "preset 1 min + reset", b);
@@ -323,11 +332,11 @@ static void test_interaction(void)
     np_store_reset();
     ui_home();
     np_nav_push("Store", app_store);
-    bool clicked = tap_text(content(), "GET");
+    bool clicked = tap_text(content(), np_t("GET"));
     bool installed = np_store_installed("stopwatch") || np_store_installed("conv");
     np_nav_pop();
     launcher_show_page(1);
-    bool on_shelf = find_text(content(), "Stopwatch") || find_text(content(), "Converter");
+    bool on_shelf = find_text(content(), np_t("Stopwatch")) || find_text(content(), np_t("Converter"));
     snprintf(b, sizeof(b), "clicked=%d installed=%d shelf=%d", clicked, installed, on_shelf);
     ck(clicked && installed && on_shelf, "store GET -> installed -> launcher page 2", b);
     launcher_show_page(0);
@@ -335,9 +344,9 @@ static void test_interaction(void)
     /* theme switch through the settings row */
     ui_home();
     np_nav_push("Settings", app_settings);
-    tap_text(content(), "Light theme");
+    tap_text(content(), np_t("Light theme"));
     bool light_on = np_theme_is_light() && np_nav_depth() == 1;
-    tap_text(content(), "Light theme");
+    tap_text(content(), np_t("Light theme"));
     bool light_off = !np_theme_is_light();
     snprintf(b, sizeof(b), "on=%d off=%d", light_on, light_off);
     ck(light_on && light_off, "settings theme row toggles both ways", b);
@@ -360,6 +369,24 @@ static void test_interaction(void)
     np_nav_push("Timer", app_timer);
     np_nav_pop();
     ck(true, "leaving a running timer does not crash", "");
+
+    /* language: zh is the factory default, the settings row flips it both ways */
+    ui_home();
+    bool zh_default = np_is_zh();
+    bool zh_tiles = find_text(content(), "笔记") && find_text(content(), "设置");
+    bool no_en_tiles = !find_text(content(), "Notes");
+    snprintf(b, sizeof(b), "zh=%d tiles=%d", zh_default, zh_tiles);
+    ck(zh_default && zh_tiles && no_en_tiles, "factory default renders Chinese", b);
+
+    np_nav_push("Settings", app_settings);
+    tap_text(content(), np_t("Interface language"));
+    bool to_en = (np_lang_get() == NP_LANG_EN) && find_text(content(), "English") != NULL;
+    bool en_row = find_text(content(), "Interface language") != NULL;
+    tap_text(content(), np_t("Interface language"));
+    bool back_zh = (np_lang_get() == NP_LANG_ZH) && find_text(content(), "中文") != NULL;
+    snprintf(b, sizeof(b), "en=%d row=%d zh=%d", to_en, en_row, back_zh);
+    ck(to_en && en_row && back_zh, "settings row switches zh <-> en", b);
+    np_nav_pop();
 }
 
 static void test_every_app(void)

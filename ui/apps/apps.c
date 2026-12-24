@@ -51,7 +51,7 @@ static void note_add_cb(lv_event_t *e)
 {
     LV_UNUSED(e);
     if (g_notes_n < NOTES_MAX) {
-        snprintf(g_notes[g_notes_n], sizeof(g_notes[0]), "Untitled note %d", g_notes_n + 1);
+        snprintf(g_notes[g_notes_n], sizeof(g_notes[0]), np_t("Untitled note %d"), g_notes_n + 1);
         g_notes_n++;
     }
     lv_obj_t *c = g_notes_content;
@@ -220,6 +220,13 @@ static void theme_toggle_cb(lv_event_t *e)
     ui_rebuild();
 }
 
+static void lang_toggle_cb(lv_event_t *e)
+{
+    LV_UNUSED(e);
+    np_lang_set(np_is_zh() ? NP_LANG_EN : NP_LANG_ZH);
+    ui_rebuild();
+}
+
 void app_settings(lv_obj_t *c)
 {
     np_sect(c, "DISPLAY & THEME");
@@ -230,6 +237,14 @@ void app_settings(lv_obj_t *c)
     lv_obj_t *sw = np_switch(r1, np_theme_is_light());
     lv_obj_add_flag(sw, LV_OBJ_FLAG_IGNORE_LAYOUT);
     lv_obj_align(sw, LV_ALIGN_RIGHT_MID, 0, 0);
+
+    np_sect(c, "LANGUAGE");
+    lv_obj_t *rl = np_row(c, "Interface language", np_lang_name(), false);
+    lv_obj_add_flag(rl, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(rl, lang_toggle_cb, LV_EVENT_CLICKED, NULL);
+    lv_obj_t *chev = np_label(rl, LV_SYMBOL_RIGHT, NP_F_S, NP_C_T3);
+    lv_obj_add_flag(chev, LV_OBJ_FLAG_IGNORE_LAYOUT);
+    lv_obj_align(chev, LV_ALIGN_RIGHT_MID, 0, 0);
 
     np_sect(c, "CONNECTIVITY");
     lv_obj_t *rn = np_row(c, "Network", "Novum Pivot-5G / connected", true);
@@ -529,7 +544,7 @@ void app_files(lv_obj_t *c)
 }
 
 /* ============================ Music ============================ */
-static const char *TRACKS[] = {"Boot sequence", "Teal room", "Night shift"};
+static const char *TRACKS[] = {"Boot sequence", "Tea room", "Night shift"};
 
 static int      g_track;
 static bool     g_playing;
@@ -538,7 +553,7 @@ static lv_obj_t *m_title, *m_play, *m_bar;
 
 static void m_paint(void)
 {
-    if (m_title && lv_obj_is_valid(m_title)) lv_label_set_text(m_title, TRACKS[g_track]);
+    if (m_title && lv_obj_is_valid(m_title)) lv_label_set_text(m_title, np_t(TRACKS[g_track]));
     if (m_play && lv_obj_is_valid(m_play)) lv_label_set_text(m_play, g_playing ? LV_SYMBOL_PAUSE : LV_SYMBOL_PLAY);
     if (m_bar && lv_obj_is_valid(m_bar)) lv_bar_set_value(m_bar, g_pos, LV_ANIM_OFF);
 }

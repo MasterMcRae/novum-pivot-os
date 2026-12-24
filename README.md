@@ -13,7 +13,9 @@ novum-pivot-os/
 │  ├─ ui_theme.c                  运行时调色板（dark / light）+ 18 种矢量图标 + 开关/标签工具
 │  ├─ ui_shell.c                  状态栏（活时钟）/ 导航栏 / 内容区 / Dock + 6 层路由栈
 │  ├─ ui_launcher.c               桌面分页：page1 12 宫格 + 天气挂件，page2 已装应用 + 保留位
-│  ├─ ui_selftest.c               自检套件：纯逻辑 + 真实控件点击（59 项）
+│  ├─ ui_i18n.c / .h              中英双语表 + np_t()，默认中文，设置页可切换
+│  ├─ fonts/np_font_{12..28}.c    Noto Sans SC 子集（ASCII + 302 汉字，bpp4，带 Montserrat 符号回退）
+│  ├─ ui_selftest.c               自检套件：纯逻辑 + 真实控件点击（62 项，含双语断言）
 │  ├─ core.h / core/              纯 C 逻辑内核，不依赖 LVGL，可单独测
 │  │  ├─ np_calc.c                计算器状态机（四则、%、退格、小数点、错误态）
 │  │  ├─ np_conv.c                单位换算（长度 7 / 质量 6 / 温度 3）
@@ -36,7 +38,7 @@ novum-pivot-os/
 │  ├─ main/lvgl_port.c            LVGL 9 双 PSRAM 缓冲，40 行带状刷新
 │  └─ components/np_ui/           把 ui/ + ui/core/ 编成 IDF 组件
 ├─ sim/                           桌面模拟器：无需硬件即可渲染真实 LVGL 画面
-└─ shots/                         19 张 320×480 截图 + contact_sheet.png 拼图
+└─ shots/                         22 张 320×480 截图（含 3 张英文界面）+ contact_sheet.png 拼图
 ```
 
 ## 仓库与在线预览
@@ -59,18 +61,19 @@ Gitee Pages 开启后（仓库 → 服务 → Gitee Pages → 部署 `main` 分�
 ```bash
 git clone --depth 1 --branch v9.2.2 https://github.com/lvgl/lvgl.git third_party/lvgl
 ./sim/build.sh                 # 或 ./sim/build.sh /path/to/lvgl
-./sim/out/np_sim --test        # 59 项自检，末行 ALL GREEN 才算过
+./sim/out/np_sim --test        # 62 项自检，末行 ALL GREEN 才算过
 ```
 
 `--test` 覆盖：计算器 13 例（含 `0.1+0.2=0.3`、除零、11 位截断）、换算 7 例、待办、商店、
 时间与月历（2026-12 / 2024-02 闰年 / 2026-02）、秒表格式化、路由与双主题，以及一组**真实交互**：
-用合成指针逐屏点真实控件（7+8=、+ New note、勾选待办、1 min 预设、商店 GET→第 2 页出现图标、
-设置里切主题两趟、Music 播放/暂停），最后 15 屏全建全退，验证没有野指针。
+用合成指针逐屏点真实控件（7+8=、+ 新建笔记、勾选待办、1 分钟预设、商店获取→第 2 页出现图标、
+设置里切主题两趟、设置里切中英双语两趟、Music 播放/暂停），最后 15 屏全建全退，验证没有野指针。
 
 **2) 看界面**
 
 ```bash
-./sim/out/np_sim shots         # 导出 shots/*.bmp（19 张 320×480）
+./sim/out/np_sim shots         # 导出 shots/*.bmp（22 张 320×480）
+./tools/gen_fonts.sh /path/to/NotoSansSC.otf   # 改了中文文案后重生成字库（否则新字变方框）
 python3 tools/contact_sheet.py shots/contact_sheet.png
 ```
 
@@ -87,9 +90,10 @@ idf.py build flash monitor
 | 项 | 状态 |
 |---|---|
 | 320×480 界面语言（15 屏 + 双主题） | 模拟器逐屏跑通并截图 |
+| 中英双语（默认中文，设置页切换） | 完成：词表 + 字库 + 日期/日历本地化 + 3 张英文截图 |
 | 桌面分页 / 路由 / Dock / 活时钟 | 完成，全部按钮有回调 |
 | 逻辑内核（计算器 / 换算 / 待办 / 商店 / 时间） | 完成，纯 C 可测 |
-| 自检 | 59 项全绿（含真实控件点击） |
+| 自检 | 62 项全绿（含真实控件点击 + 双语断言） |
 | ST7796U i80 驱动 | 已写，DMA 完成回调 + 字节交换；待实板校验时序（偏色先降 pclk 到 30 MHz） |
 | GT911 触摸 | 已写，待实板校验坐标方向 |
 | AXP2101 / ES8311 | 桩，下一版接电源服务与音频服务 |

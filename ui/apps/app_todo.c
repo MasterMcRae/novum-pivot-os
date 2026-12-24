@@ -20,7 +20,7 @@ static void todo_add_cb(lv_event_t *e)
 {
     LV_UNUSED(e);
     char b[24];
-    snprintf(b, sizeof(b), "New task %d", g_todo.n + 1);
+    snprintf(b, sizeof(b), np_t("New task %d"), g_todo.n + 1);
     np_todo_add(&g_todo, b);
     lv_obj_clean(g_tc);
     app_todo(g_tc);
@@ -39,7 +39,7 @@ void app_todo(lv_obj_t *c)
     np_label(head, "Today", NP_F_S, NP_C_T2);
     lv_obj_t *sp = np_box(head); lv_obj_set_flex_grow(sp, 1);
     char left[12];
-    snprintf(left, sizeof(left), "%d left", np_todo_left(&g_todo));
+    snprintf(left, sizeof(left), np_t("%d left"), np_todo_left(&g_todo));
     np_pill(head, left, NP_C_ACC);
 
     for (int i = 0; i < g_todo.n; i++) {
