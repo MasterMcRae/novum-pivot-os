@@ -11,7 +11,10 @@ SRC_FONT=${1:-/tmp/NotoSansSC-Regular.otf}
 CHARS=$(python3 - <<'PY'
 import glob
 seen = []
-for f in glob.glob('ui/**/*.c', recursive=True) + glob.glob('ui/*.h'):
+files = (glob.glob('ui/**/*.c', recursive=True) + glob.glob('ui/*.h')
+         + glob.glob('samples/pva/**/*.lua', recursive=True)
+         + glob.glob('docs/**/*.md', recursive=True))
+for f in files:
     for ch in open(f, encoding='utf-8').read():
         if ord(ch) > 0x2000 and ch not in seen:
             seen.append(ch)

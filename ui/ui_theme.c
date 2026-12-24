@@ -1,5 +1,6 @@
 #include "ui_theme.h"
 #include "ui_i18n.h"
+#include <string.h>
 
 /* ---- fonts: generated Noto Sans SC subsets, Montserrat fallback for symbols ---- */
 extern const lv_font_t np_font_12, np_font_14, np_font_16, np_font_20, np_font_24, np_font_28;
@@ -45,6 +46,24 @@ static const np_pal_t LIGHT = {
     .warn = 0xB87A22, .err = 0xC24B4B, .info = 0x3B6FD4,
     .on_acc = 0xFFFFFF,
 };
+
+int np_icon_from_name(const char *name)
+{
+    static const struct { const char *n; int t; } M[] = {
+        {"note", NP_ICON_NOTE}, {"calc", NP_ICON_CALC}, {"music", NP_ICON_MUSIC},
+        {"game", NP_ICON_GAME}, {"weather", NP_ICON_WEATHER}, {"files", NP_ICON_FILES},
+        {"device", NP_ICON_DEVICE}, {"camera", NP_ICON_CAMERA}, {"clock", NP_ICON_CLOCK},
+        {"settings", NP_ICON_SETTINGS}, {"store", NP_ICON_STORE}, {"ai", NP_ICON_AI},
+        {"timer", NP_ICON_TIMER}, {"about", NP_ICON_ABOUT}, {"todo", NP_ICON_TODO},
+        {"calendar", NP_ICON_CALENDAR}, {"stopwatch", NP_ICON_STOPWATCH},
+        {"convert", NP_ICON_CONVERT}, {"pomo", NP_ICON_POMO}, {"book", NP_ICON_BOOK},
+        {"sketch", NP_ICON_SKETCH},
+    };
+    if (name)
+        for (int i = 0; i < (int)(sizeof(M) / sizeof(M[0])); i++)
+            if (!strcmp(name, M[i].n)) return M[i].t;
+    return NP_ICON_AI;
+}
 
 void np_theme_set(bool light)
 {

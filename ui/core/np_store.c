@@ -6,6 +6,7 @@
  * plain data so it can be exported to NVS and re-imported at boot.
  */
 #include "../core.h"
+#include "np_pkg.h"
 #include "ui_theme.h"
 #include <string.h>
 #include <stdio.h>
@@ -36,7 +37,67 @@ static np_store_app_t CAT[] = {
 
 #define CAT_N ((int)(sizeof(CAT) / sizeof(CAT[0])))
 
+/* ---- third-party packages (.pva): scanned from the SD card, state from disk ---- */
+#define DYN_MAX 8
+
+typedef struct {
+    np_store_app_t app;
+    char id[20], name[48], version[12], desc[96];
+} dyn_slot_t;
+
+static dyn_slot_t DYN[DYN_MAX];
+static int  DYN_N;
 static bool s_ready;
+static bool s_synced;
+
+static int cat_from_token(const char *tok)
+{
+    if (!strcmp(tok, "focus")) return NP_CAT_FOCUS;
+    if (!strcmp(tok, "game"))  return NP_CAT_GAME;
+    if (!strcmp(tok, "system")) return NP_CAT_SYSTEM;
+    return NP_CAT_TOOL;
+}
+
+/* Merge the packages found on the storage into the catalog. Called lazily on the
+ * first query and again by np_store_rescan() after an install / uninstall. */
+static void np_store_sync(void)
+{
+    if (s_synced) return;
+    s_synced = true;
+    DYN_N = 0;
+
+    np_pkg_t pk[8];
+    int ns = np_pkg_scan_src(pk, 8);
+    for (int i = 0; i < ns && DYN_N < DYN_MAX; i++) {
+        bool dup = false;
+        for (int k = 0; k < CAT_N; k++) if (!strcmp(CAT[k].id, pk[i].id)) dup = true;
+        for (int k = 0; k < DYN_N; k++) if (!strcmp(DYN[k].id, pk[i].id)) dup = true;
+        if (dup) continue;
+
+        dyn_slot_t *d = &DYN[DYN_N++];
+        snprintf(d->id, sizeof(d->id), "%s", pk[i].id);
+        snprintf(d->name, sizeof(d->name), "%s", pk[i].name[0] ? pk[i].name : pk[i].id);
+        snprintf(d->version, sizeof(d->version), "%s", pk[i].version[0] ? pk[i].version : "1.0.0");
+        snprintf(d->desc, sizeof(d->desc), "%s",
+                 pk[i].desc[0] ? pk[i].desc : "Third-party .pva package written in Lua.");
+        d->app.id = d->id;
+        d->app.name = d->name;
+        d->app.version = d->version;
+        d->app.desc = d->desc;
+        d->app.category = cat_from_token(pk[i].category);
+        d->app.size_kb = pk[i].size_kb;
+        d->app.icon = np_icon_from_name(pk[i].icon[0] ? pk[i].icon : "ai");
+        d->app.flags = NP_PKG_SCRIPT;
+        d->app.installed = np_pkg_installed(pk[i].id);
+    }
+}
+
+void np_store_rescan(void)
+{
+    s_synced = false;
+    np_store_sync();
+    for (int i = 0; i < DYN_N; i++) DYN[i].app.installed = np_pkg_installed(DYN[i].id);
+}
 
 static void ensure(void)
 {
@@ -45,6 +106,8 @@ static void ensure(void)
         CAT[i].installed = (CAT[i].flags & NP_PKG_BUILTIN) != 0;
     s_ready = true;
 }
+
+static int total(void) { ensure(); np_store_sync(); return CAT_N + DYN_N; }
 
 void np_store_reset(void)
 {
@@ -55,13 +118,17 @@ void np_store_reset(void)
     s_ready = true;
 }
 
-int np_store_count(void) { return CAT_N; }
+int np_store_count(void) { return total(); }
 
 const np_store_app_t *np_store_at(int i)
 {
     ensure();
-    if (i < 0 || i >= CAT_N) return 0;
-    return &CAT[i];
+    np_store_sync();
+    if (i < 0) return 0;
+    if (i < CAT_N) return &CAT[i];
+    i -= CAT_N;
+    if (i >= DYN_N) return 0;
+    return &DYN[i].app;
 }
 
 const np_store_app_t *np_store_find(const char *id)
@@ -70,23 +137,43 @@ const np_store_app_t *np_store_find(const char *id)
     if (!id) return 0;
     for (int i = 0; i < CAT_N; i++)
         if (!strcmp(CAT[i].id, id)) return &CAT[i];
+    for (int i = 0; i < DYN_N; i++)
+        if (!strcmp(DYN[i].id, id)) return &DYN[i].app;
     return 0;
 }
 
 int np_store_index(const char *id)
 {
     ensure();
+    np_store_sync();
     if (!id) return -1;
     for (int i = 0; i < CAT_N; i++)
         if (!strcmp(CAT[i].id, id)) return i;
+    for (int i = 0; i < DYN_N; i++)
+        if (!strcmp(DYN[i].id, id)) return CAT_N + i;
     return -1;
 }
 
 bool np_store_install(const char *id)
 {
     ensure();
-    np_store_app_t *a = (np_store_app_t *)np_store_find(id);
-    if (!a) return false;
+    const np_store_app_t *f = np_store_find(id);
+    if (!f) return false;
+    if (f->flags & NP_PKG_SCRIPT) {           /* copy the package folder */
+        np_pkg_t pk;
+        if (np_pkg_find_installed(id, NULL)) { np_store_rescan(); return true; }
+        np_pkg_t list[8];
+        int n = np_pkg_scan_src(list, 8);
+        for (int i = 0; i < n; i++)
+            if (!strcmp(list[i].id, id)) {
+                if (!np_pkg_install(&list[i])) return false;
+                np_store_rescan();
+                return np_pkg_installed(id);
+            }
+        (void)pk;
+        return false;
+    }
+    np_store_app_t *a = (np_store_app_t *)f;
     a->installed = true;
     a->flags &= (uint8_t)~NP_PKG_UPDATE;
     return true;
@@ -95,9 +182,14 @@ bool np_store_install(const char *id)
 bool np_store_uninstall(const char *id)
 {
     ensure();
-    np_store_app_t *a = (np_store_app_t *)np_store_find(id);
-    if (!a || (a->flags & NP_PKG_BUILTIN)) return false;   /* system apps stay */
-    a->installed = false;
+    const np_store_app_t *f = np_store_find(id);
+    if (!f || (f->flags & NP_PKG_BUILTIN)) return false;   /* system apps stay */
+    if (f->flags & NP_PKG_SCRIPT) {
+        if (!np_pkg_remove(id)) return false;
+        np_store_rescan();
+        return true;
+    }
+    ((np_store_app_t *)f)->installed = false;
     return true;
 }
 
@@ -118,56 +210,55 @@ bool np_store_installed(const char *id)
 
 int np_store_installed_count(void)
 {
-    ensure();
-    int n = 0;
-    for (int i = 0; i < CAT_N; i++)
-        if (!(CAT[i].flags & NP_PKG_BUILTIN) && CAT[i].installed) n++;
+    int n = 0, tot = total();
+    for (int i = 0; i < tot; i++) {
+        const np_store_app_t *a = np_store_at(i);
+        if (!(a->flags & NP_PKG_BUILTIN) && a->installed) n++;
+    }
     return n;
 }
 
 int np_store_total_installed(void)
 {
-    ensure();
-    int n = 0;
-    for (int i = 0; i < CAT_N; i++) if (CAT[i].installed) n++;
+    int n = 0, tot = total();
+    for (int i = 0; i < tot; i++) if (np_store_at(i)->installed) n++;
     return n;
 }
 
 int np_store_user_count(void)
 {
-    ensure();
-    int n = 0;
-    for (int i = 0; i < CAT_N; i++)
-        if (!(CAT[i].flags & NP_PKG_BUILTIN)) n++;
+    int n = 0, tot = total();
+    for (int i = 0; i < tot; i++)
+        if (!(np_store_at(i)->flags & NP_PKG_BUILTIN)) n++;
     return n;
 }
 
 /* installed packages, in catalog order — the launcher shelf walks this */
 int np_store_collect_installed(const np_store_app_t **out, int max)
 {
-    ensure();
-    int n = 0;
-    for (int i = 0; i < CAT_N && n < max; i++)
-        if (!(CAT[i].flags & NP_PKG_BUILTIN) && CAT[i].installed) out[n++] = &CAT[i];
+    int n = 0, tot = total();
+    for (int i = 0; i < tot && n < max; i++) {
+        const np_store_app_t *a = np_store_at(i);
+        if (!(a->flags & NP_PKG_BUILTIN) && a->installed) out[n++] = a;
+    }
     return n;
 }
 
 int np_store_category_count(int category)
 {
-    ensure();
-    int n = 0;
-    for (int i = 0; i < CAT_N; i++)
-        if (category == NP_CAT_ALL || CAT[i].category == category) n++;
+    int n = 0, tot = total();
+    for (int i = 0; i < tot; i++)
+        if (category == NP_CAT_ALL || np_store_at(i)->category == category) n++;
     return n;
 }
 
 const np_store_app_t *np_store_category_at(int category, int i)
 {
-    ensure();
-    int n = 0;
-    for (int k = 0; k < CAT_N; k++) {
-        if (category != NP_CAT_ALL && CAT[k].category != category) continue;
-        if (n == i) return &CAT[k];
+    int n = 0, tot = total();
+    for (int k = 0; k < tot; k++) {
+        const np_store_app_t *a = np_store_at(k);
+        if (category != NP_CAT_ALL && a->category != category) continue;
+        if (n == i) return a;
         n++;
     }
     return 0;
@@ -175,10 +266,11 @@ const np_store_app_t *np_store_category_at(int category, int i)
 
 int np_store_disk_kb(void)
 {
-    ensure();
-    int kb = 0;
-    for (int i = 0; i < CAT_N; i++)
-        if (CAT[i].installed) kb += CAT[i].size_kb;
+    int kb = 0, tot = total();
+    for (int i = 0; i < tot; i++) {
+        const np_store_app_t *a = np_store_at(i);
+        if (a->installed) kb += a->size_kb;
+    }
     return kb;
 }
 

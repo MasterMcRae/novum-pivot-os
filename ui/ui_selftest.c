@@ -5,10 +5,13 @@
 #include "ui.h"
 #include "ui_theme.h"
 #include "core.h"
+#include "core/np_vm.h"
+#include "core/np_pkg.h"
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
 #include <time.h>
+#include <sys/stat.h>
 
 static int fails;
 
@@ -102,22 +105,57 @@ static void test_todo(void)
     ck(true, "toggle out of range is a no-op", "");
 }
 
+/* The catalog is static + one entry per .pva on the card, so the invariants
+ * below count only the compiled-in entries and stay valid when samples change. */
+static int count_compiled(bool builtin)
+{
+    int n = 0, tot = np_store_count();
+    for (int i = 0; i < tot; i++) {
+        const np_store_app_t *a = np_store_at(i);
+        if (a->flags & NP_PKG_SCRIPT) continue;
+        if (builtin == ((a->flags & NP_PKG_BUILTIN) != 0)) n++;
+    }
+    return n;
+}
+
+static int count_cat_compiled(int cat)
+{
+    int n = 0, tot = np_store_count();
+    for (int i = 0; i < tot; i++) {
+        const np_store_app_t *a = np_store_at(i);
+        if ((a->flags & NP_PKG_SCRIPT) || (a->flags & NP_PKG_BUILTIN)) continue;
+        if (cat == NP_CAT_ALL || a->category == cat) n++;
+    }
+    return n;
+}
+
+static int disk_compiled(void)
+{
+    int kb = 0, tot = np_store_count();
+    for (int i = 0; i < tot; i++) {
+        const np_store_app_t *a = np_store_at(i);
+        if (!(a->flags & NP_PKG_SCRIPT) && a->installed) kb += a->size_kb;
+    }
+    return kb;
+}
+
 static void test_store(void)
 {
     puts("[store v2]");
     np_store_reset();
     char b[64];
-    snprintf(b, sizeof(b), "n=%d", np_store_count());
-    ck(np_store_count() == 10, "catalog has 10 entries", b);
+    int compiled = count_compiled(true) + count_compiled(false);
+    snprintf(b, sizeof(b), "n=%d", compiled);
+    ck(compiled == 10, "catalog has 10 compiled entries", b);
 
-    snprintf(b, sizeof(b), "user=%d", np_store_user_count());
-    ck(np_store_user_count() == 6, "6 installable packages", b);
+    snprintf(b, sizeof(b), "user=%d", count_cat_compiled(NP_CAT_ALL));
+    ck(count_cat_compiled(NP_CAT_ALL) == 6, "6 installable compiled packages", b);
 
     ck(!np_store_installed("pomo"), "pomodoro starts uninstalled", "");
     ck(np_store_install("pomo"), "install pomodoro", "");
     ck(np_store_installed("pomo"), "pomodoro now installed", "");
     snprintf(b, sizeof(b), "installed=%d", np_store_installed_count());
-    ck(np_store_installed_count() == 1, "one user package installed", b);
+    ck(np_store_installed("pomo") && !np_store_installed("reader"), "only pomodoro installed", b);
 
     ck(!np_store_uninstall("calc"), "builtin cannot be removed", "");
     ck(np_store_uninstall("pomo"), "user package removes", "");
@@ -126,10 +164,10 @@ static void test_store(void)
     ck(np_store_toggle("snake") && np_store_installed("snake"), "toggle installs", "");
     ck(np_store_toggle("snake") && !np_store_installed("snake"), "toggle removes", "");
 
-    snprintf(b, sizeof(b), "focus=%d", np_store_category_count(NP_CAT_FOCUS));
-    ck(np_store_category_count(NP_CAT_FOCUS) == 2, "focus category has 2", b);
+    snprintf(b, sizeof(b), "focus=%d", count_cat_compiled(NP_CAT_FOCUS));
+    ck(count_cat_compiled(NP_CAT_FOCUS) == 2, "focus category has 2", b);
     snprintf(b, sizeof(b), "all=%d", np_store_category_count(NP_CAT_ALL));
-    ck(np_store_category_count(NP_CAT_ALL) == 10, "all category sees everything", b);
+    ck(np_store_category_count(NP_CAT_ALL) == np_store_count(), "all category sees everything", b);
 
     /* state export / import round trip (this is what NVS stores on device) */
     np_store_install("pomo");
@@ -146,7 +184,7 @@ static void test_store(void)
     np_store_reset();
     np_store_install("pomo");
     snprintf(b, sizeof(b), "kb=%d", np_store_disk_kb());
-    ck(np_store_disk_kb() == 24 + 31 + 40 + 26 + 21, "disk kb sums installed", b);
+    ck(disk_compiled() == 24 + 31 + 40 + 26 + 21, "disk kb sums installed", b);
 
     /* .pva manifest reader */
     const char *mf = "{\"id\":\"pomo\",\"name\":\"Pomodoro\",\"version\":\"1.0.0\"}";
@@ -157,7 +195,7 @@ static void test_store(void)
        "manifest id parsed", id);
 
     np_store_reset();
-    ck(np_store_installed_count() == 0, "reset clears user packages", "");
+    ck(!np_store_installed("pomo") && !np_store_installed("snake"), "reset clears user packages", "");
     ck(np_store_installed("calc"), "builtin stays installed", "");
 }
 
@@ -578,6 +616,166 @@ static void test_every_app(void)
     ck(all, "all 19 screens build and pop", "");
 }
 
+
+/* ---------------- .pva packages + Lua sandbox ---------------- */
+static void test_pkg(void)
+{
+    puts("[packages]");
+    np_pkg_t pk[8];
+    int n = np_pkg_scan_src(pk, 8);
+    char b[64];
+    snprintf(b, sizeof(b), "n=%d", n);
+    ck(n >= 3, "three sample packages on the card", b);
+
+    bool dice_ok = false;
+    for (int i = 0; i < n; i++) if (!strcmp(pk[i].id, "dice")) dice_ok = true;
+    ck(dice_ok, "dice manifest parses (id/name/version)", "");
+
+    np_pkg_remove("dice");
+    ck(!np_pkg_installed("dice"), "package removed from apps dir", "");
+    for (int i = 0; i < n; i++) if (!strcmp(pk[i].id, "dice")) np_pkg_install(&pk[i]);
+    ck(np_pkg_installed("dice"), "package copied to apps dir", "");
+
+    np_pkg_t dp;
+    ck(np_pkg_find_installed("dice", &dp) && dp.size_kb >= 1, "installed manifest readable", "");
+    ck(dp.has_store_perm, "manifest permission visible", "");
+    ck(!np_pkg_manifest_ok("{\"id\":\"x\"}"), "manifest without name/version rejected", "");
+}
+
+static np_node_t g_nodes[NP_VM_MAX_NODES];
+
+static void test_vm(void)
+{
+    puts("[script vm]");
+    np_vm_t *vm = np_vm_open("dice", "samples/pva/dice");
+    ck(vm != NULL, "vm opens a package", "");
+    if (!vm) return;
+    ck(np_vm_ok(vm), "main.lua loads", np_vm_error(vm));
+
+    int n = np_vm_draw(vm, g_nodes, NP_VM_MAX_NODES);
+    char b[64];
+    snprintf(b, sizeof(b), "nodes=%d", n);
+    ck(n > 6, "view() builds a node tree", b);
+    ck(g_nodes[0].kind == NP_N_FRAME, "root node is a frame", "");
+    bool has_btn = false;
+    for (int i = 0; i < n; i++)
+        if (g_nodes[i].kind == NP_N_BTN && !strcmp(g_nodes[i].action, "roll")) has_btn = true;
+    ck(has_btn, "roll button carries its action", "");
+
+    /* action -> state change -> new tree */
+    np_vm_action(vm, "three");
+    n = np_vm_draw(vm, g_nodes, NP_VM_MAX_NODES);
+    ck(n > 0 && np_vm_dirty(vm) == false, "action re-renders and clears dirty", "");
+    ck(np_vm_mem(vm) > 8000 && np_vm_mem(vm) < 192 * 1024, "sandbox heap inside the cap", "");
+
+    np_vm_close(vm);
+
+    /* permission gate: breathe declares no store permission */
+    vm = np_vm_open("breathe", "samples/pva/breathe");
+    ck(vm && np_vm_ok(vm), "second package is independent", "");
+    n = np_vm_draw(vm, g_nodes, NP_VM_MAX_NODES);
+    bool has_arc = false;
+    for (int i = 0; i < n; i++) if (g_nodes[i].kind == NP_N_ARC) has_arc = true;
+    ck(has_arc, "breathe renders an arc node", "");
+    np_vm_close(vm);
+
+    /* error surface: a package whose script throws must not crash */
+    np_vm_t *bad = np_vm_open("broken", "samples/pva/broken_x");
+    if (bad) { ck(!np_vm_ok(bad), "missing package reports an error", np_vm_error(bad)); np_vm_close(bad); }
+    else ck(true, "missing package reports an error", "open returned null");
+}
+
+
+/* Build a throwaway package on disk so we can feed the sandbox hostile code. */
+static const char *write_probe_pkg(void)
+{
+    const char *dir = "sim/fs/probe";
+    mkdir("sim/fs", 0775);
+    mkdir(dir, 0775);
+    FILE *f = fopen("sim/fs/probe/main.lua", "wb");
+    if (!f) return NULL;
+    fputs("local closed = (os == nil) and (io == nil) and (require == nil) "
+          "and (load == nil) and (dofile == nil) and (debug == nil)\n"
+          "local spins, hogs = 0, 0\n"
+          "function view()\n"
+          "  return np.ui.frame{ children = {\n"
+          "    np.ui.label{ text = closed and 'locked' or 'leaky' },\n"
+          "    np.ui.label{ text = tostring(spins) .. '/' .. tostring(hogs) },\n"
+          "  } }\n"
+          "end\n"
+          "function on_action(a)\n"
+          "  if a == 'spin' then spins = spins + 1; while true do end end\n"
+          "  if a == 'hog' then hogs = hogs + 1; local t = {}; "
+          "for i = 1, 40 do t[i] = string.rep('x', 128 * 1024) end end\n"
+          "  if a == 'touch' then spins = spins + 1 end\n"
+          "end\n", f);
+    fclose(f);
+    return dir;
+}
+
+static void test_sandbox(void)
+{
+    puts("[sandbox]");
+    const char *dir = write_probe_pkg();
+    np_vm_t *vm = dir ? np_vm_open("probe", dir) : NULL;
+    ck(vm && np_vm_ok(vm), "hostile fixture package loads", vm ? np_vm_error(vm) : "no dir");
+    if (!vm) return;
+
+    /* globals that could escape the sandbox are gone */
+    int n = np_vm_draw(vm, g_nodes, NP_VM_MAX_NODES);
+    bool locked = false;
+    for (int i = 0; i < n; i++)
+        if (!strcmp(g_nodes[i].text, "locked")) locked = true;
+    ck(locked, "os/io/load/dofile/debug are not reachable", "");
+
+    /* a normal action still works, so the hook is not firing too eagerly */
+    np_vm_action(vm, "touch");
+    n = np_vm_draw(vm, g_nodes, NP_VM_MAX_NODES);
+    ck(n > 0 && np_vm_ok(vm), "cheap action passes the step budget", "");
+
+    /* infinite loop is cut by the instruction budget, not by freezing */
+    np_vm_action(vm, "spin");
+    ck(!np_vm_ok(vm) && strstr(np_vm_error(vm), "too long"),
+       "infinite loop aborted by the step budget", np_vm_error(vm));
+    np_vm_close(vm);
+
+    /* allocation past the cap is a Lua error, not a crash */
+    vm = np_vm_open("probe", dir);
+    if (vm) {
+        np_vm_action(vm, "hog");
+        ck(!np_vm_ok(vm), "allocation past the memory cap fails cleanly", np_vm_error(vm));
+        np_vm_close(vm);
+    } else ck(false, "allocation past the memory cap fails cleanly", "no vm");
+}
+
+static void test_store_packages(void)
+{
+    puts("[store + packages]");
+    int base = np_store_count();
+    char b[64];
+    snprintf(b, sizeof(b), "count=%d", base);
+    ck(base >= 13, "catalog includes third-party packages", b);
+
+    const np_store_app_t *d = np_store_find("dice");
+    ck(d && (d->flags & NP_PKG_SCRIPT), "dice is a script package", "");
+    ck(np_store_installed("dice"), "installed package shows as installed", "");
+
+    np_store_uninstall("dice");
+    ck(!np_store_installed("dice"), "uninstall removes the package folder", "");
+    np_store_install("dice");
+    ck(np_store_installed("dice"), "install copies it back", "");
+
+    int sc = np_store_category_count(NP_CAT_TOOL);
+    snprintf(b, sizeof(b), "tools=%d", sc);
+    ck(sc >= 4, "categories still count script packages", b);
+
+    /* rescan picks up a package removed behind our back */
+    np_pkg_remove("minitodo");
+    np_store_rescan();
+    ck(!np_store_installed("minitodo"), "rescan notices an out-of-band removal", "");
+    np_store_install("minitodo");
+}
+
 int np_selftest(void)
 {
     fails = 0;
@@ -591,6 +789,10 @@ int np_selftest(void)
     test_pomo();
     test_snake();
     test_reader();
+    test_pkg();
+    test_vm();
+    test_sandbox();
+    test_store_packages();
     test_router();
     test_interaction();
     test_every_app();

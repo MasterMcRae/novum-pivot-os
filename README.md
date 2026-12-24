@@ -15,12 +15,14 @@ novum-pivot-os/
 │  ├─ ui_launcher.c               桌面分页：page1 12 宫格 + 天气挂件，page2 已装应用 + 保留位
 │  ├─ ui_i18n.c / .h              中英双语表 + np_t()，默认中文，设置页可切换
 │  ├─ fonts/np_font_{12..28}.c    Noto Sans SC 子集（ASCII + 302 汉字，bpp4，带 Montserrat 符号回退）
-│  ├─ ui_selftest.c               自检套件：纯逻辑 + 真实控件点击（98 项，含双语与商店用例）
+│  ├─ ui_selftest.c               自检套件：纯逻辑 + 真实控件点击（127 项，含双语与商店用例）
 │  ├─ core.h / core/              纯 C 逻辑内核，不依赖 LVGL，可单独测
 │  │  ├─ np_calc.c                计算器状态机（四则、%、退格、小数点、错误态）
 │  │  ├─ np_conv.c                单位换算（长度 7 / 质量 6 / 温度 3）
 │  │  ├─ np_todo.c                待办模型
 │  │  ├─ np_store.c               商店目录与安装状态
+│  │  ├─ np_vm.c                  内置 Lua 沙箱（第三方脚本应用）
+│  │  ├─ np_pkg.c                 .pva 目录扫描 / 安装 / 卸载
 │  │  ├─ np_pomo.c                番茄钟状态机（25/5/15，4 轮进长休息）
 │  │  ├─ np_snake.c               贪吃蛇逻辑（16×18 网格、加速、碰撞）
 │  │  ├─ np_reader.c              UTF-8 分页阅读（汉字 1 格 / ASCII 半格）
@@ -41,7 +43,7 @@ novum-pivot-os/
 │  ├─ main/lvgl_port.c            LVGL 9 双 PSRAM 缓冲，40 行带状刷新
 │  └─ components/np_ui/           把 ui/ + ui/core/ 编成 IDF 组件
 ├─ sim/                           桌面模拟器：无需硬件即可渲染真实 LVGL 画面
-└─ shots/                         28 张 320×480 截图（含 3 张英文界面）+ contact_sheet.png 拼图
+└─ shots/                         32 张 320×480 截图（含 3 张英文界面）+ contact_sheet.png 拼图
 ```
 
 ## 仓库与在线预览
@@ -64,7 +66,7 @@ Gitee Pages 开启后（仓库 → 服务 → Gitee Pages → 部署 `main` 分�
 ```bash
 git clone --depth 1 --branch v9.2.2 https://github.com/lvgl/lvgl.git third_party/lvgl
 ./sim/build.sh                 # 或 ./sim/build.sh /path/to/lvgl
-./sim/out/np_sim --test        # 98 项自检，末行 ALL GREEN 才算过
+./sim/out/np_sim --test        # 127 项自检，末行 ALL GREEN 才算过
 ```
 
 `--test` 覆盖：计算器 13 例（含 `0.1+0.2=0.3`、除零、11 位截断）、换算 7 例、待办、商店、
@@ -75,7 +77,7 @@ git clone --depth 1 --branch v9.2.2 https://github.com/lvgl/lvgl.git third_party
 **2) 看界面**
 
 ```bash
-./sim/out/np_sim shots         # 导出 shots/*.bmp（28 张 320×480）
+./sim/out/np_sim shots         # 导出 shots/*.bmp（32 张 320×480）
 ./tools/gen_fonts.sh /path/to/NotoSansSC.otf   # 改了中文文案后重生成字库（否则新字变方框）
 python3 tools/contact_sheet.py shots/contact_sheet.png
 ```
@@ -96,15 +98,16 @@ idf.py build flash monitor
 | 中英双语（默认中文，设置页切换） | 完成：词表 + 字库 + 日期/日历本地化 + 3 张英文截图 |
 | 应用商店 V2 | 完成：10 条目录、5 个分类、详情页、安装/卸载、状态导出导入、`.pva` manifest 校验 |
 | 新增应用 | 番茄钟 / 贪吃蛇 / 阅读器 / 画板，逻辑内核纯 C 且全部有自检 |
+| 第三方脚本应用 | 内置 Lua 5.4 沙箱（192 KB 内存上限、40 万步预算、无 io/os），3 个示例包 |
 | 桌面分页 / 路由 / Dock / 活时钟 | 完成，全部按钮有回调 |
 | 逻辑内核（计算器 / 换算 / 待办 / 商店 / 时间） | 完成，纯 C 可测 |
-| 自检 | 98 项全绿（含真实控件点击 + 双语断言 + 商店安装/卸载） |
+| 自检 | 127 项全绿（含真实控件点击、双语、商店安装/卸载、脚本沙箱对抗用例） |
 | ST7796U i80 驱动 | 已写，DMA 完成回调 + 字节交换；待实板校验时序（偏色先降 pclk 到 30 MHz） |
 | GT911 触摸 | 已写，待实板校验坐标方向 |
 | AXP2101 / ES8311 | 桩，下一版接电源服务与音频服务 |
-| 应用包（.pva）真加载 | manifest 校验已实现；SD 卡扫描与搬到 /data/apps 属 D3，见 docs/store.md |
+| 应用包（.pva）真加载 | 完成：内置 Lua 5.4 沙箱，脚本返回 UI 树，扫描/安装/卸载/权限/资源上限全通，见 docs/scripting.md |
 
 > 说明：本仓库固件侧只做过 `-Wall -Wextra` 语法级检查（用 IDF 桩头文件），
 > 真实编译与上板需要 ESP-IDF 工具链，属于下一步。
 
-详细说明：`docs/architecture.md`、`docs/store.md`、`docs/build.md`、`docs/pinmap.md`、`docs/roadmap.md`。
+详细说明：`docs/architecture.md`、`docs/store.md`、`docs/scripting.md`、`docs/build.md`、`docs/pinmap.md`、`docs/roadmap.md`。

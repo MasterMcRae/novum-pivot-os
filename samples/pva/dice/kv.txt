@@ -1,0 +1,2 @@
+rolls=2
+best=4

@@ -4,7 +4,7 @@
 
 #define PER_PAGE 12
 
-typedef struct { const char *name; int icon; np_screen_fn fn; } tile_t;
+typedef struct { const char *name; int icon; np_screen_fn fn; const char *script_id; } tile_t;
 
 static int g_page;
 
@@ -22,6 +22,7 @@ static void stub(lv_obj_t *c)
 static void tap_cb(lv_event_t *e)
 {
     const tile_t *t = (const tile_t *)lv_event_get_user_data(e);
+    if (t->script_id) { app_script_open(t->script_id); return; }
     np_nav_push(t->name, t->fn);
 }
 
@@ -66,12 +67,23 @@ static void build_page1(void)
     n1 = 0;
     for (size_t i = 0; i < sizeof(PKG_TILES) / sizeof(PKG_TILES[0]) && n1 < PER_PAGE; i++)
         if (np_store_installed(PKG_TILES[i].id))
-            TILES1[n1++] = (tile_t){PKG_TILES[i].name, PKG_TILES[i].icon, PKG_TILES[i].fn};
+            TILES1[n1++] = (tile_t){PKG_TILES[i].name, PKG_TILES[i].icon, PKG_TILES[i].fn, NULL};
+
+    /* installed .pva packages that have no compiled screen */
+    for (int i = 0; i < np_store_count() && n1 < PER_PAGE; i++) {
+        const np_store_app_t *a = np_store_at(i);
+        if (!(a->flags & NP_PKG_SCRIPT) || !a->installed) continue;
+        TILES1[n1].name = a->name;
+        TILES1[n1].icon = a->icon;
+        TILES1[n1].fn = NULL;
+        TILES1[n1].script_id = a->id;
+        n1++;
+    }
 
     n1r = 0;
-    TILES1R[n1r++] = (tile_t){"Games",   NP_ICON_GAME,   stub};
-    TILES1R[n1r++] = (tile_t){"Devices", NP_ICON_DEVICE, stub};
-    TILES1R[n1r++] = (tile_t){"Camera",  NP_ICON_CAMERA, stub};
+    TILES1R[n1r++] = (tile_t){"Games",   NP_ICON_GAME,   stub, NULL};
+    TILES1R[n1r++] = (tile_t){"Devices", NP_ICON_DEVICE, stub, NULL};
+    TILES1R[n1r++] = (tile_t){"Camera",  NP_ICON_CAMERA, stub, NULL};
 }
 
 /* what the shelf looks like before anything has been installed */

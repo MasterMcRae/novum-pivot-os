@@ -63,6 +63,9 @@ enum {
     NP_ICON_POMO, NP_ICON_BOOK, NP_ICON_SKETCH
 };
 
+/* icon token from a .pva manifest / Lua node -> NP_ICON_* */
+int np_icon_from_name(const char *name);
+
 /* palette */
 void np_theme_set(bool light);
 bool np_theme_is_light(void);

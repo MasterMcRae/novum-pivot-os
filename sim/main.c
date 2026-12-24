@@ -185,6 +185,33 @@ int main(int argc, char **argv)
     }
     np_nav_pop();
     np_lang_set(NP_LANG_ZH);
+
+    /* .pva script packages: install from samples/pva, then open each one */
+    np_store_install("dice");
+    np_store_install("breathe");
+    np_store_install("minitodo");
+    np_store_rescan();
+    {
+        static const char *pid[]  = {"dice", "breathe", "minitodo"};
+        static const char *pname[] = {"29_pva_dice", "30_pva_breathe", "31_pva_minitodo"};
+        for (int i = 0; i < 3; i++) {
+            ui_home();
+            pump(4);
+            app_script_open(pid[i]);
+            pump(40);
+            save_bmp(out, pname[i]);
+            np_nav_pop();
+        }
+        ui_home();
+        pump(4);
+        np_nav_push("Store", app_store);
+        pump(8);
+        lv_obj_t *ct = lv_obj_get_child(lv_screen_active(), 2);
+        lv_obj_scroll_to_y(ct, 1200, LV_ANIM_OFF);
+        pump(8);
+        save_bmp(out, "32_store_scripts");
+        np_nav_pop();
+    }
     ui_rebuild();
     ui_home();
     pump(4);

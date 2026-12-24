@@ -58,10 +58,13 @@ np_store_import(csv);                // 开机时读回
 - **安装 / 卸载后**：详情页原地重建，返回列表状态同步，桌面第 2 页的「我的应用」按目录状态自动增删。
 - **桌面第 2 页**：不再写死 stopwatch/conv，而是遍历 `PKG_TILES[]` 与 `np_store_installed(id)`。
 
-## .pva 应用包格式（D3 落地）
+## .pva 应用包格式（已落地：Lua 沙箱）
 
-ESP32 上没有 ELF 动态装载，所以 `.pva` **不是原生代码包**，而是「声明 + 数据」包：
-固件内置渲染器（renderer），包负责声明用哪个渲染器、带什么数据。
+完整的第三方应用能力已经接上：固件内置 Lua 5.4 解释器，包里的 `main.lua` 在沙箱里运行，
+界面由脚本返回 UI 树、固件渲染。API、权限、资源上限见 **docs/scripting.md**。
+
+ESP32 上没有 ELF 动态装载，所以 `.pva` 仍然**不是原生代码包**——但它是真应用，不是数据壳：
+脚本能算、能存、能定时、能画。
 
 ```
 /sdcard/pva/pomodoro/
@@ -81,9 +84,11 @@ ESP32 上没有 ELF 动态装载，所以 `.pva` **不是原生代码包**，而
 }
 ```
 
-- 安装器启动时扫 `/sdcard/pva/*/manifest.json`，校验 `id` / `name` / `version` 三键齐全，
-  通过则把目录挪到 `/data/apps/<id>/` 并写 NVS 的 `installed` 行。
-- `entry` 指向固件里的 renderer id；未知 entry 只登记不显示，避免装了打不开。
+- 商店每次刷新都会扫 `/sdcard/pva/*/manifest.json`（`np_pkg_scan_src`），校验 `id` / `name` /
+  `version` 齐全且 entry 指向的文件存在，通过就以「第三方应用 / .pva」分组列出来。
+- 「获取」= 把目录复制到 `/data/apps/<id>/`（`np_pkg_install`），「卸载」= 删目录（`np_pkg_remove`）；
+  安装状态就是文件是否存在，不需要额外记账。
+- `entry` 形如 `script:main.lua`，运行时由 `np_vm_open()` 加载并沙箱执行。
 - 校验与解析已经实现且可测：`np_store_manifest_valid()` / `np_store_manifest_get()`，
   不引入 JSON 解析器（不占 RAM，也没有递归深度问题）。
 
@@ -102,6 +107,9 @@ ESP32 上没有 ELF 动态装载，所以 `.pva` **不是原生代码包**，而
 | 番茄钟 | `core/np_pomo.c` | 25/5/15 分钟三阶段；每 4 个专注进长休息；完成数累计；可跳过、可重置；弧线进度 |
 | 贪吃蛇 | `core/np_snake.c` | 16×18 网格；禁止 180° 反向；吃食 +10 分并加速（320ms → 90ms 下限）；撞墙/撞己结束 |
 | 阅读器 | `core/np_reader.c` | UTF-8 分页（汉字按 1 格、ASCII 按半格折算）；三档字号；页码与百分比 |
+| 骰子（.pva） | `samples/pva/dice` | Lua 包：按钮 + 随机数 + 键值持久化 |
+| 呼吸（.pva） | `samples/pva/breathe` | Lua 包：`np.every` 定时器 + 逐步重绘 + 圆弧 |
+| 迷你待办（.pva） | `samples/pva/minitodo` | Lua 包：动态列表 + 字符串 KV |
 | 画板 | 仅界面 | 298×252 画布，三色墨水 + 橡皮 + 清空，按下/拖动采样连线 |
 
 注意：画布是 ARGB8888，约占 300 KB，模拟器 `LV_MEM_SIZE` 因此提到 2 MB；

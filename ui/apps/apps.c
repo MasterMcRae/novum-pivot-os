@@ -672,10 +672,17 @@ static const char *cat_name(int c)
     }
 }
 
+/* Script packages have no compiled builder: the VM screen is opened by id. */
+static void open_app(const np_store_app_t *a)
+{
+    if (a->flags & NP_PKG_SCRIPT) { app_script_open(a->id); return; }
+    np_nav_push(a->name, builder_for(a->id));
+}
+
 static void store_open_cb(lv_event_t *e)
 {
     const np_store_app_t *a = (const np_store_app_t *)lv_event_get_user_data(e);
-    np_nav_push(a->name, builder_for(a->id));
+    open_app(a);
 }
 
 static void store_refresh(void)
@@ -717,7 +724,7 @@ static void detail_refresh(void)
 static void detail_open_cb(lv_event_t *e)
 {
     LV_UNUSED(e);
-    if (g_detail_app) np_nav_push(g_detail_app->name, builder_for(g_detail_app->id));
+    if (g_detail_app) open_app(g_detail_app);
 }
 
 static void detail_install_cb(lv_event_t *e)
@@ -797,7 +804,9 @@ void app_store_detail(lv_obj_t *c)
     snprintf(line, sizeof(line), "%s / data/apps/%s", np_t("Install path"), a->id);
     np_lbl_fill(info, line, NP_F_XS, NP_C_T3);
     np_lbl_fill(info, a->flags & NP_PKG_BUILTIN ? "System app / cannot be removed"
-                                                : "User package / removable",
+                                : (a->flags & NP_PKG_SCRIPT)
+                                      ? "Lua package / sandboxed / removable"
+                                      : "User package / removable",
                 NP_F_XS, NP_C_T3);
 }
 
@@ -858,9 +867,14 @@ void app_store(lv_obj_t *c)
     /* list */
     int n = np_store_category_count(g_store_cat);
     np_sect(c, g_store_cat == NP_CAT_ALL ? "ALL APPS" : "CATEGORY");
+    bool head3rd = false;
     for (int i = 0; i < n; i++) {
         const np_store_app_t *a = np_store_category_at(g_store_cat, i);
         if (!a) continue;
+        if ((a->flags & NP_PKG_SCRIPT) && !head3rd) {
+            head3rd = true;
+            np_sect(c, "THIRD-PARTY / .PVA");
+        }
         lv_obj_t *r = np_card(c);
         lv_obj_set_width(r, lv_pct(100));
         lv_obj_set_height(r, 60);
@@ -889,8 +903,9 @@ void app_store(lv_obj_t *c)
     }
 
     np_sect(c, "LOCAL PACKAGES / .pva");
-    lv_obj_t *hint = np_lbl_fill(c, "Drop a .pva folder into /sdcard/pva; the installer "
-                                    "reads its manifest on next boot (D3).",
+    lv_obj_t *hint = np_lbl_fill(c, "Packages in /sdcard/pva show up here. Each one is a "
+                                    "sandboxed Lua app with its own memory cap and step budget; "
+                                    "no dynamic native code.",
                                  NP_F_XS, NP_C_T3);
     lv_label_set_long_mode(hint, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(hint, lv_pct(100));

@@ -38,7 +38,7 @@ int  np_todo_left(const np_todo_t *t);
 
 /* ---------------- store ---------------- */
 enum { NP_CAT_ALL = 0, NP_CAT_FOCUS, NP_CAT_TOOL, NP_CAT_GAME, NP_CAT_SYSTEM, NP_CAT_N };
-enum { NP_PKG_BUILTIN = 1u << 0, NP_PKG_UPDATE = 1u << 1 };
+enum { NP_PKG_BUILTIN = 1u << 0, NP_PKG_UPDATE = 1u << 1, NP_PKG_SCRIPT = 1u << 2 };
 
 typedef struct {
     const char *id;
@@ -68,6 +68,7 @@ int                  np_store_category_count(int category);
 const np_store_app_t *np_store_category_at(int category, int i);
 int                  np_store_disk_kb(void);
 void                 np_store_reset(void);             /* tests / factory reset */
+void                 np_store_rescan(void);            /* after a package install/remove */
 
 /* state persistence: comma separated ids of installed user packages */
 int  np_store_export(char *buf, size_t n);

@@ -8,9 +8,12 @@ LVGL=${1:-${LVGL_PATH:-third_party/lvgl}}
 OUT=sim/out
 mkdir -p "$OUT" "$OUT/obj"
 CC=${CC:-gcc}
-CFLAGS="-O2 -std=gnu11 -Wall -Wextra -Wno-unused-parameter -Wno-sign-compare -DLV_CONF_INCLUDE_SIMPLE -I sim -I ui -I ui/core -I $LVGL"
+LUA=${LUA:-third_party/lua}
+[ -f "$LUA/lua.h" ] || { echo "Lua not found at $LUA"; exit 1; }
 
-SRC="$(find "$LVGL/src" -name '*.c') $(ls ui/*.c ui/apps/*.c ui/core/*.c ui/fonts/*.c) sim/main.c"
+CFLAGS="-O2 -std=gnu11 -Wall -Wextra -Wno-unused-parameter -Wno-sign-compare -Wno-unused-variable -Wno-unused-function -DLV_CONF_INCLUDE_SIMPLE -I sim -I ui -I ui/core -I $LVGL -I $LUA"
+
+SRC="$(find "$LVGL/src" -name '*.c') $(ls ui/*.c ui/apps/*.c ui/core/*.c ui/fonts/*.c) $(ls $LUA/*.c) sim/main.c"
 objs=()
 for f in $SRC; do
   o="$OUT/obj/$(echo "$f" | tr "/." "__").o"

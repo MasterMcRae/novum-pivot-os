@@ -72,3 +72,20 @@ UI 壳层 ui/ —— 主题调色板 / 状态栏 / 导航 / Dock / 路由，只�
 
 新增内核：`np_pomo.c`（番茄钟状态机）、`np_snake.c`（16×18 网格、加速与碰撞）、
 `np_reader.c`（UTF-8 分页）。三者都不 include LVGL，自检里各有 5–9 条用例。
+
+
+## 脚本运行时（第三方应用）
+
+`ui/core/np_vm.c` 内置 Lua 5.4（`third_party/lua`，MIT），为每个应用开一个独立 `lua_State`：
+
+- **内存**：自定义 allocator + 192 KB 硬上限，超限是普通 Lua 错误，界面转错误卡，不重启。
+- **CPU**：`lua_sethook` 每 1000 条指令计数，单次入口 40 万步；`while true do end` 会被掐断。
+- **能力**：只暴露 `np.*`（`log/now/every/refresh/store` + `np.ui` 节点构造器）；
+  `io os package debug load dofile require collectgarbage print` 全部移除。
+  `np.store` 需要 manifest 里的 `"perm": ["store"]`。
+- **界面**：脚本不碰控件，`view()` 返回节点 table，C 侧展开成 `np_node_t[]`（72 节点上限），
+  `apps/app_script.c` 把它映射成 LVGL 控件；点击带 `action` 的节点 → `on_action(name)` → 重画。
+- **重画**：`np.refresh()` / `np.every` 定时器 / 点击都会置 dirty，宿主用 `lv_async_call` 延迟到
+  事件循环外重建，避免在事件回调里删除正在处理的对象。
+- **包管理**：`ui/core/np_pkg.c` 扫 `samples/pva`（模拟器）或 `/sdcard/pva`（设备），
+  安装 = 复制到 `/data/apps/<id>`，卸载 = 删目录；商店把扫到的包并入目录，带 `NP_PKG_SCRIPT` 标记。
