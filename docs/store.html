@@ -1,0 +1,201 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Novum Pivot OS — 应用商店与应用包（Store v2 / .pva）</title>
+<style>
+:root{--bg:#0E1116;--panel:#151C24;--line:#263140;--t1:#E6EDF3;--t2:#9AA7B4;--t3:#6B7785;--acc:#3FB6A8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t1);font:16px/1.7 -apple-system,"Segoe UI","Noto Sans SC",sans-serif}
+a{color:var(--acc);text-decoration:none}
+.wrap{max-width:1080px;margin:0 auto;padding:36px 22px 80px}
+.top{display:flex;align-items:center;gap:12px;padding:14px 0 26px;border-bottom:1px solid var(--line);margin-bottom:30px}
+.top img{width:30px;height:30px}
+.top b{letter-spacing:.02em}
+.top nav{margin-left:auto;display:flex;gap:18px;font-size:14px;color:var(--t2)}
+h1{font-size:28px;margin:0 0 10px;letter-spacing:-.3px}
+h2{font-size:18px;margin:34px 0 10px}
+p,li{color:var(--t2)}
+code{background:#1C2632;border-radius:6px;padding:1px 6px;font-size:13px;color:#cfe3df}
+pre{background:#111820;border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow:auto}
+pre code{background:none;padding:0}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:14px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--t2)}
+th{color:var(--t1);font-weight:600;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;margin-top:22px}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+figure img{width:100%;border-radius:8px;display:block;background:#000}
+figcaption{font-size:12.5px;color:var(--t3);margin-top:8px;text-align:center}
+</style></head><body><div class="wrap">
+<div class="top"><img src="../assets/brand/mark-duo.svg" alt=""><b>Novum Pivot OS</b>
+<nav><a href="../index.html">设计手册</a><a href="../screens.html">界面截图</a><a href="../docs/">文档</a><a href="../site.html">项目简介</a></nav></div>
+<h1>应用商店与应用包（Store v2 / .pva）</h1><div class="doc"><p>V2 把商店从「编译期写死的 5 条目录」做成一套<strong>可扩展的应用目录 + 安装状态 + 应用包格式</strong>：
+界面只消费 <code>ui/core/np_store.c</code> 里的表，清单、安装、卸载、持久化都在纯 C 内核里，可单测。</p>
+<h2 id="catalog">目录表（catalog）</h2>
+<p><code>ui/core/np_store.c</code> 的 <code>CAT[]</code> 是唯一事实来源，一条记录长这样：</p>
+<pre><code class="language-c">{ id, name(en), version, category, size_kb, icon, desc(en), flags, installed }
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>唯一标识，也是 <code>/data/apps/&lt;id&gt;</code> 的目录名与 <code>.pva</code> manifest 里的 <code>id</code></td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>英文原文，界面统一走 <code>np_t()</code> 出中文；不要在这里写两种语言</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>语义化版本，详情页与文件页都会显示 <code>v1.0.0</code></td>
+</tr>
+<tr>
+<td><code>category</code></td>
+<td><code>NP_CAT_FOCUS / TOOL / GAME / SYSTEM</code>，商店顶部分类 chips 用它过滤</td>
+</tr>
+<tr>
+<td><code>size_kb</code></td>
+<td>安装体积，商店头部的「占用 KB」由已安装项求和</td>
+</tr>
+<tr>
+<td><code>icon</code></td>
+<td><code>NP_ICON_*</code>，图标在 <code>ui_theme.c</code> 里用矩形/圆环程序化画出来，不依赖图标字体</td>
+</tr>
+<tr>
+<td><code>flags</code></td>
+<td><code>NP_PKG_BUILTIN</code> = 系统应用（不可卸载）；<code>NP_PKG_UPDATE</code> 预留给 OTA</td>
+</tr>
+<tr>
+<td><code>installed</code></td>
+<td>运行期状态，出厂时 builtin 为 true</td>
+</tr>
+</tbody>
+</table>
+<p>V1.x 现有 10 条：4 个系统应用（计算器 / 笔记 / 天气 / 文件）+ 6 个可安装应用
+（秒表 / 单位换算 / 番茄钟 / 贪吃蛇 / 阅读器 / 画板）。</p>
+<h2 id="_1">安装状态与持久化</h2>
+<pre><code class="language-c">np_store_install(&quot;pomo&quot;);     // 装
+np_store_uninstall(&quot;pomo&quot;);   // 卸（builtin 返回 false）
+np_store_toggle(&quot;pomo&quot;);      // 装/卸一键切换
+np_store_installed(&quot;pomo&quot;);   // 查询
+np_store_total_installed();   // 已装总数（含系统应用）
+np_store_disk_kb();           // 已占体积
+</code></pre>
+<p>状态不是靠文件系统，而是<strong>一行 CSV</strong>：</p>
+<pre><code class="language-c">char csv[128];
+np_store_export(csv, sizeof(csv));   // &quot;pomo,reader&quot;
+np_store_reset();                    // 恢复出厂（builtin 仍在）
+np_store_import(csv);                // 开机时读回
+</code></pre>
+<p>设备上这行字符串写 NVS（<code>np_store</code> 命名空间，键 <code>installed</code>），模拟器里留在内存。
+导出/导入是纯函数，自检里有一组 <code>export -&gt; reset -&gt; import</code> 往返用例。</p>
+<h2 id="_2">界面行为</h2>
+<ul>
+<li><strong>商店列表</strong>：头部显示「已安装 N 个应用 / 占用 M KB」与「还有 K 个可安装」；
+  五个分类 chips（全部 / 专注 / 工具 / 游戏 / 系统）；每行是图标 + 名称 + <code>v1.0.0 / 21 KB</code> + 动作按钮。
+  动作按钮：系统应用与已安装项显示「打开」，未安装显示「获取」。列表可上下滚动。</li>
+<li><strong>详情页</strong>：点任意一行进入。图标 + 名称 + <code>v版本 / 分类 / 体积</code>、简介、主按钮（安装 / 打开）、
+  用户应用多一个「卸载」、底部是应用包信息（入口、安装路径、是否可卸载）。</li>
+<li><strong>安装 / 卸载后</strong>：详情页原地重建，返回列表状态同步，桌面第 2 页的「我的应用」按目录状态自动增删。</li>
+<li><strong>桌面第 2 页</strong>：不再写死 stopwatch/conv，而是遍历 <code>PKG_TILES[]</code> 与 <code>np_store_installed(id)</code>。</li>
+</ul>
+<h2 id="pva-lua">.pva 应用包格式（已落地：Lua 沙箱）</h2>
+<p>完整的第三方应用能力已经接上：固件内置 Lua 5.4 解释器，包里的 <code>main.lua</code> 在沙箱里运行，
+界面由脚本返回 UI 树、固件渲染。API、权限、资源上限见 <strong>docs/scripting.md</strong>。</p>
+<p>ESP32 上没有 ELF 动态装载，所以 <code>.pva</code> 仍然<strong>不是原生代码包</strong>——但它是真应用，不是数据壳：
+脚本能算、能存、能定时、能画。</p>
+<pre><code>/sdcard/pva/pomodoro/
+├─ manifest.json        # 必须有
+├─ icon.png             # 可选，缺省用 renderer 的内置图标
+└─ data/…               # 可选，词库 / 预设 / 文本等
+</code></pre>
+<p><code>manifest.json</code>（扁平对象，安装器只认四个键）：</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;pomo&quot;,
+  &quot;name&quot;: &quot;Pomodoro&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;entry&quot;: &quot;native:pomodoro&quot;
+}
+</code></pre>
+<ul>
+<li>商店每次刷新都会扫 <code>/sdcard/pva/*/manifest.json</code>（<code>np_pkg_scan_src</code>），校验 <code>id</code> / <code>name</code> /
+  <code>version</code> 齐全且 entry 指向的文件存在，通过就以「第三方应用 / .pva」分组列出来。</li>
+<li>「获取」= 把目录复制到 <code>/data/apps/&lt;id&gt;/</code>（<code>np_pkg_install</code>），「卸载」= 删目录（<code>np_pkg_remove</code>）；
+  安装状态就是文件是否存在，不需要额外记账。</li>
+<li><code>entry</code> 形如 <code>script:main.lua</code>，运行时由 <code>np_vm_open()</code> 加载并沙箱执行。</li>
+<li>校验与解析已经实现且可测：<code>np_store_manifest_valid()</code> / <code>np_store_manifest_get()</code>，
+  不引入 JSON 解析器（不占 RAM，也没有递归深度问题）。</li>
+</ul>
+<h2 id="_3">新增一个应用要改哪里</h2>
+<ol>
+<li>逻辑写进 <code>ui/core/np_xxx.c</code>（纯 C，不 include LVGL），在 <code>ui/core.h</code> 声明，在 <code>ui_selftest.c</code> 加用例。</li>
+<li>界面写进 <code>ui/apps/app_xxx.c</code>，函数签名 <code>void app_xxx(lv_obj_t *c)</code>，在 <code>ui/ui.h</code> 声明。</li>
+<li>商店目录加一条 <code>CAT[]</code> 记录；<code>builder_for(id)</code> 加一行映射；<code>ui_launcher.c</code> 的 <code>PKG_TILES[]</code> 加一行（决定桌面图标与入口）。</li>
+<li>文案进 <code>ui/ui_i18n.c</code> 的 <code>TBL[]</code>，然后 <code>./tools/gen_fonts.sh</code> 重生成字库。</li>
+<li><code>./sim/build.sh third_party/lvgl &amp;&amp; ./sim/out/np_sim --test</code>，全绿后 <code>./sim/out/np_sim shots</code> 出图。</li>
+</ol>
+<h2 id="_4">内存卡上的第三方生态</h2>
+<p><code>sdcard/pva/</code> 现在装 24 个包（3 个教学样例 + 21 个上架应用）。商店把它们和内置应用放在同一张
+列表里，<code>DYN_MAX = 26</code> 是第三方包的上限（每包 <code>np_pkg_t</code> 约 364 B，26 个静态放进 RAM 而不是栈）。
+扫描结果按「分类 → 名称」插入排序后再把 <code>app.id/name/version/desc</code> 指针指回自己的缓冲区，避免
+结构体搬家后指针悬空。装入 <code>/data/apps/&lt;id&gt;/</code>，卸载删目录，桌面第 2 页在 12 格外再放一格
+<code>N apps</code> 的商店入口，装了 20 个也不会「无处可去」。</p>
+<h2 id="_5">本次新增的四个应用</h2>
+<table>
+<thead>
+<tr>
+<th>应用</th>
+<th>内核</th>
+<th>关键行为</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>番茄钟</td>
+<td><code>core/np_pomo.c</code></td>
+<td>25/5/15 分钟三阶段；每 4 个专注进长休息；完成数累计；可跳过、可重置；弧线进度</td>
+</tr>
+<tr>
+<td>贪吃蛇</td>
+<td><code>core/np_snake.c</code></td>
+<td>16×18 网格；禁止 180° 反向；吃食 +10 分并加速（320ms → 90ms 下限）；撞墙/撞己结束</td>
+</tr>
+<tr>
+<td>阅读器</td>
+<td><code>core/np_reader.c</code></td>
+<td>UTF-8 分页（汉字按 1 格、ASCII 按半格折算）；三档字号；页码与百分比</td>
+</tr>
+<tr>
+<td>骰子（.pva）</td>
+<td><code>sdcard/pva/dice</code></td>
+<td>Lua 包：按钮 + 随机数 + 键值持久化</td>
+</tr>
+<tr>
+<td>呼吸（.pva）</td>
+<td><code>sdcard/pva/breathe</code></td>
+<td>Lua 包：<code>np.every</code> 定时器 + 逐步重绘 + 圆弧</td>
+</tr>
+<tr>
+<td>迷你待办（.pva）</td>
+<td><code>sdcard/pva/minitodo</code></td>
+<td>Lua 包：动态列表 + 字符串 KV</td>
+</tr>
+<tr>
+<td>画板</td>
+<td>仅界面</td>
+<td>298×252 画布，三色墨水 + 橡皮 + 清空，按下/拖动采样连线</td>
+</tr>
+<tr>
+<td>爱快仪表（.pva）</td>
+<td><code>sdcard/pva/ikuai</code></td>
+<td>从 iKuai Vision 固件移植：概览（单弧速率 + CPU/内存/终端/连接数 2×2 磁贴）、流量（双色 sparkline + 累计）、终端（在线列表）、系统（6 项 kv）；四个 tab 用 <code>action = "tab:xx"</code> 切换，1 秒随机游走刷新，底部标「演示数据」</td>
+</tr>
+</tbody>
+</table>
+<p>注意：画布是 ARGB8888，约占 300 KB，模拟器 <code>LV_MEM_SIZE</code> 因此提到 2 MB；
+真机上这块走 PSRAM（8 MB octal），不需要改 tlsf 池。</p></div>
+</div></body></html>

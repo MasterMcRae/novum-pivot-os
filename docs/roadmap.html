@@ -1,0 +1,66 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Novum Pivot OS — 交付节奏</title>
+<style>
+:root{--bg:#0E1116;--panel:#151C24;--line:#263140;--t1:#E6EDF3;--t2:#9AA7B4;--t3:#6B7785;--acc:#3FB6A8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t1);font:16px/1.7 -apple-system,"Segoe UI","Noto Sans SC",sans-serif}
+a{color:var(--acc);text-decoration:none}
+.wrap{max-width:1080px;margin:0 auto;padding:36px 22px 80px}
+.top{display:flex;align-items:center;gap:12px;padding:14px 0 26px;border-bottom:1px solid var(--line);margin-bottom:30px}
+.top img{width:30px;height:30px}
+.top b{letter-spacing:.02em}
+.top nav{margin-left:auto;display:flex;gap:18px;font-size:14px;color:var(--t2)}
+h1{font-size:28px;margin:0 0 10px;letter-spacing:-.3px}
+h2{font-size:18px;margin:34px 0 10px}
+p,li{color:var(--t2)}
+code{background:#1C2632;border-radius:6px;padding:1px 6px;font-size:13px;color:#cfe3df}
+pre{background:#111820;border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow:auto}
+pre code{background:none;padding:0}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:14px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--t2)}
+th{color:var(--t1);font-weight:600;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;margin-top:22px}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+figure img{width:100%;border-radius:8px;display:block;background:#000}
+figcaption{font-size:12.5px;color:var(--t3);margin-top:8px;text-align:center}
+</style></head><body><div class="wrap">
+<div class="top"><img src="../assets/brand/mark-duo.svg" alt=""><b>Novum Pivot OS</b>
+<nav><a href="../index.html">设计手册</a><a href="../screens.html">界面截图</a><a href="../docs/">文档</a><a href="../site.html">项目简介</a></nav></div>
+<h1>交付节奏</h1><div class="doc"><table>
+<thead>
+<tr>
+<th>版本</th>
+<th>内容</th>
+<th>验收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1（已完成）</td>
+<td>界面语言 15 屏 + 双主题 + 逻辑内核（计算器/换算/待办/商店/时间）+ 板级描述 + 屏/触摸驱动 + 模拟器 + 59 项自检</td>
+<td>模拟器截图与设计手册逐屏一致；<code>np_sim --test</code> ALL GREEN；实板点亮、能点（待硬件）</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>系统服务层：存储、设置持久化、电源（AXP2101）、背光策略、OTA</td>
+<td>重启后设置保留；电量读数准确；OTA 可回滚</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>应用包 <code>.pva</code>（JSON 界面描述）+ 安装/卸载 + 商店最小闭环</td>
+<td>拷一个包进 /apps 即可安装并在桌面出现</td>
+</tr>
+<tr>
+<td>D4</td>
+<td>PAL 外设枚举 + Dock 热插拔 + AI 网关（豆包/千问）</td>
+<td>插上 SHT30 自动出现温湿度模块；AI 问答可用</td>
+</tr>
+<tr>
+<td>D5</td>
+<td>本地化中文字库子集 + 多语言切换（浅色主题已在 D1 落地）</td>
+<td>320×480 下中文字形不糊、不越界</td>
+</tr>
+</tbody>
+</table></div>
+</div></body></html>

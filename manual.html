@@ -1,0 +1,2620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Novum Pivot OS — Design Manual V1.9</title>
+<style>
+:root{
+  --paper:#f6f7f5; --card:#ffffff; --ink:#0b1013; --ink2:#4b565b; --ink3:#8a9499;
+  --line:#e4e8e5; --line2:#eff2ef; --acc:#0e8c7e; --acc2:#17a597; --acc-soft:#e6f4f1;
+  --brand:#76b900; --blue:#1f7ae0;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,"Helvetica Neue",Arial,sans-serif;
+  --nav:272px; --r:16px;
+  --sh-s:0 1px 2px rgba(10,18,18,.05),0 2px 8px -3px rgba(10,18,18,.07);
+  --sh-m:0 2px 4px rgba(10,18,18,.04),0 20px 40px -28px rgba(10,18,18,.32);
+  --sh-l:0 44px 80px -52px rgba(5,14,16,.5),0 2px 8px rgba(5,14,16,.1);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:auto;-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);font-family:var(--sans);
+  font-size:15px;line-height:1.72;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  background:
+    radial-gradient(1100px 560px at 76% -8%, #e9f6f1 0%, rgba(233,246,241,0) 62%),
+    radial-gradient(820px 460px at 6% -4%, #eef4fd 0%, rgba(238,244,253,0) 58%),
+    var(--paper);}
+a{color:var(--acc);text-decoration:none}
+::selection{background:rgba(14,140,126,.16)}
+body::-webkit-scrollbar{width:11px}
+body::-webkit-scrollbar-thumb{background:#cfd8d4;border-radius:6px;border:3px solid var(--paper)}
+body::-webkit-scrollbar-thumb:hover{background:#b9c5c0}
+
+/* ===== shell ===== */
+.shell{display:grid;grid-template-columns:var(--nav) minmax(0,1fr);max-width:1560px;margin:0 auto}
+.side{position:sticky;top:0;height:100vh;overflow:auto;padding:26px 20px 48px;
+  border-right:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(250,252,250,.78));
+  backdrop-filter:blur(20px) saturate(1.15);-webkit-backdrop-filter:blur(20px) saturate(1.15)}
+.side::-webkit-scrollbar{width:6px}
+.side::-webkit-scrollbar-thumb{background:#d3dcd8;border-radius:3px}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:2px}
+.bmark{width:40px;height:26px;object-fit:contain;display:block}
+.bname{font-weight:700;letter-spacing:-.22px;font-size:15px;line-height:1.15;color:var(--ink)}
+.bname small{display:block;margin-top:4px;font-weight:500;font-size:9.5px;color:var(--ink3);letter-spacing:.16em;font-family:var(--mono)}
+.side .issue{margin:14px 0 4px;font-family:var(--mono);font-size:9.5px;color:var(--ink3);letter-spacing:.06em}
+.navlbl{font-size:9.5px;letter-spacing:.2em;color:#a2acb0;margin:22px 0 8px;font-family:var(--mono)}
+.navi{display:flex;align-items:baseline;gap:9px;padding:6px 9px;border-radius:9px;color:var(--ink2);font-size:12.8px;cursor:pointer;
+  transition:background .16s ease,color .16s ease,box-shadow .16s ease}
+.navi:hover{background:rgba(14,140,126,.055);color:var(--ink)}
+.navi.on{background:linear-gradient(90deg,rgba(230,244,241,.95),rgba(230,244,241,.35));color:#0b6f64;font-weight:650;
+  box-shadow:inset 2px 0 0 var(--acc)}
+.navi .n{font-family:var(--mono);font-size:9.5px;color:#a2acb0;width:15px;flex:none}
+.navi.on .n{color:var(--acc)}
+.navisub{display:flex;gap:8px;padding:4.5px 9px 4.5px 33px;font-size:12px;color:var(--ink2);border-radius:9px;cursor:pointer;
+  transition:background .16s ease,color .16s ease}
+.navisub:hover{background:rgba(14,140,126,.055);color:var(--ink)}
+.navisub.on{color:#0b6f64;font-weight:650;background:rgba(230,244,241,.75)}
+.langsw{display:flex;gap:3px;margin:14px 0 0;padding:3px;border-radius:10px;background:#eef2ef;border:1px solid var(--line)}
+.langsw button{flex:1;height:25px;border:0;border-radius:7px;background:transparent;color:var(--ink3);font:600 10.5px var(--sans);letter-spacing:.06em;cursor:pointer;transition:.16s}
+.langsw button:hover{color:var(--ink2)}
+.langsw button.on{background:var(--acc);color:#fff;box-shadow:0 2px 6px -2px rgba(14,140,126,.6)}
+
+/* ===== content ===== */
+.main{padding:0 clamp(24px,4.6vw,76px) 110px;min-width:0}
+.cover{position:relative;padding:88px 0 64px;border-bottom:1px solid var(--line);isolation:isolate}
+.cover::before{content:"";position:absolute;z-index:-1;left:-8%;right:-8%;top:-120px;height:520px;
+  background:radial-gradient(60% 60% at 70% 40%,rgba(23,165,151,.09),rgba(23,165,151,0) 70%),
+             radial-gradient(50% 50% at 20% 30%,rgba(31,122,224,.07),rgba(31,122,224,0) 70%);
+  pointer-events:none}
+.covermark{width:148px;height:auto;display:block;margin-bottom:26px;
+  filter:drop-shadow(0 12px 26px rgba(16,90,190,.14))}
+.eyebrow{display:flex;align-items:center;gap:11px;font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;
+  color:var(--acc);text-transform:uppercase}
+.eyebrow::before{content:"";width:24px;height:1px;background:linear-gradient(90deg,var(--acc),rgba(14,140,126,.15));flex:none}
+.cover h1{margin:20px 0 0;font-size:clamp(42px,5.8vw,78px);line-height:.96;letter-spacing:-.042em;font-weight:800;color:var(--ink)}
+.cover h1 em{font-style:normal;color:transparent;
+  background:linear-gradient(98deg,#0d8a7c 6%,#127f9a 46%,#1f7ae0 96%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.cover .lede{margin:24px 0 0;max-width:60ch;font-size:16.5px;color:var(--ink2);line-height:1.66}
+.cover .meta{display:flex;flex-wrap:wrap;gap:9px;margin-top:32px}
+.chip{border:1px solid rgba(224,230,226,.9);background:rgba(255,255,255,.72);border-radius:999px;padding:6px 13px;
+  font-size:11.8px;color:var(--ink2);box-shadow:var(--sh-s);backdrop-filter:blur(8px)}
+.chip b{color:var(--ink);font-weight:650}
+.cover .statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:38px;
+  background:none;border:0;border-radius:0;overflow:visible}
+.cover .statgrid div{background:rgba(255,255,255,.82);border:1px solid var(--line);border-radius:var(--r);
+  padding:18px 18px 16px;box-shadow:var(--sh-s)}
+.cover .statgrid b{display:block;font-size:27px;letter-spacing:-.035em;line-height:1.05;font-weight:750;
+  font-variant-numeric:tabular-nums}
+.cover .statgrid span{display:block;margin-top:6px;font-size:11.5px;color:var(--ink3);letter-spacing:.01em}
+
+section{position:relative;padding:78px 0 40px;border-bottom:1px solid var(--line);scroll-margin-top:12px}
+section:last-of-type{border-bottom:0}
+section[id]::after{position:absolute;top:52px;right:0;font-size:clamp(56px,7vw,104px);line-height:1;font-weight:800;
+  letter-spacing:-.06em;color:rgba(11,16,19,.032);pointer-events:none;font-variant-numeric:tabular-nums;z-index:0}
+#s00::after{content:"00"}#s01::after{content:"01"}#s02::after{content:"02"}#s03::after{content:"03"}
+#s04::after{content:"04"}#s05::after{content:"05"}#s06::after{content:"06"}#s07::after{content:"07"}
+#s08::after{content:"08"}#s09::after{content:"09"}#s10::after{content:"10"}#s11::after{content:"11"}
+section>*{position:relative;z-index:1}
+h2{margin:16px 0 20px;font-size:clamp(28px,3.4vw,42px);letter-spacing:-.03em;line-height:1.08;font-weight:780;color:var(--ink)}
+h3{margin:46px 0 12px;font-size:16.5px;letter-spacing:-.015em;font-weight:700;color:var(--ink)}
+h3::before{content:"";display:block;width:26px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--acc),rgba(14,140,126,.1));margin-bottom:12px}
+h4{margin:24px 0 6px;font-size:13.5px;letter-spacing:0;font-weight:650}
+p{margin:11px 0;color:var(--ink2);max-width:72ch}
+p b,li b{color:var(--ink);font-weight:650}
+.lead{font-size:16px;color:var(--ink2);max-width:68ch;line-height:1.72}
+ul,ol{margin:12px 0;padding-left:20px;color:var(--ink2);max-width:72ch}
+li{margin:7px 0}
+li::marker{color:#b3bfba}
+code,.mono{font-family:var(--mono);font-size:.9em;background:#eff3f0;border:1px solid #e0e7e2;border-radius:6px;
+  padding:1px 5px;color:#12433d;white-space:nowrap}
+pre{margin:18px 0;background:#0a1013;color:#cfe0dc;border-radius:14px;padding:18px 20px;overflow:auto;
+  font-family:var(--mono);font-size:12.2px;line-height:1.72;border:1px solid #16232a;
+  box-shadow:var(--sh-m),inset 0 1px 0 rgba(255,255,255,.05)}
+pre::-webkit-scrollbar{height:8px}
+pre::-webkit-scrollbar-thumb{background:#2a3a42;border-radius:4px}
+pre b{color:#5fe0cc;font-weight:600}
+pre i{color:#6d8189;font-style:normal}
+table{width:100%;border-collapse:separate;border-spacing:0;margin:20px 0;font-size:13px;background:var(--card);
+  border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--sh-s)}
+th{text-align:left;font-weight:600;color:#5d6a6f;background:#f8faf9;padding:11px 15px;border-bottom:1px solid var(--line);
+  font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-family:var(--sans)}
+td{padding:11px 15px;border-bottom:1px solid var(--line2);color:var(--ink2);vertical-align:top;line-height:1.62}
+tr:last-child td{border-bottom:0}
+tr:hover td{background:#fbfdfc}
+td:first-child{color:var(--ink)}
+td.mono,th.mono{font-family:var(--mono);font-size:11.8px}
+.callout{position:relative;border:1px solid #d9ece7;background:linear-gradient(180deg,#f2faf7,#eef8f4);
+  padding:16px 20px;border-radius:14px;margin:22px 0;color:#1c4a44;font-size:13.2px;line-height:1.7;
+  box-shadow:var(--sh-s)}
+.callout::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:3px;background:var(--acc)}
+.callout b{color:#0b3f3a}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(258px,1fr));gap:14px;margin:20px 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:17px 18px;
+  box-shadow:var(--sh-s);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.tile:hover{transform:translateY(-2px);box-shadow:var(--sh-m);border-color:#cfe2dc}
+.tile h4{margin:0 0 7px;font-size:13.5px;font-weight:680}
+.tile p{margin:0;font-size:12.6px;color:var(--ink2);line-height:1.66}
+.tile .k{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--acc);text-transform:uppercase;margin-bottom:9px}
+
+/* layers */
+.layers{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin:20px 0;background:var(--card);
+  box-shadow:var(--sh-s)}
+.layer{display:grid;grid-template-columns:164px 1fr;gap:16px;padding:13px 20px;border-bottom:1px solid var(--line2)}
+.layer:last-child{border-bottom:0}
+.layer:hover{background:#fbfdfc}
+.layer .nm{font-weight:650;font-size:12.9px;color:var(--ink)}
+.layer .nm span{display:block;font-family:var(--mono);font-size:9.2px;color:var(--ink3);letter-spacing:.1em;margin-top:3px;font-weight:400}
+.layer .ds{font-size:12.6px;color:var(--ink2);line-height:1.64}
+.layer.new{background:linear-gradient(90deg,#e8f7f3 0%,rgba(232,247,243,.25) 55%,#fff 100%);
+  box-shadow:inset 3px 0 0 var(--acc)}
+
+/* swatches */
+.sw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:12px;margin:18px 0}
+.sw{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);box-shadow:var(--sh-s);
+  transition:transform .18s ease,box-shadow .18s ease}
+.sw:hover{transform:translateY(-2px);box-shadow:var(--sh-m)}
+.sw .c{height:58px}
+.sw .l{padding:9px 11px;font-size:11px;line-height:1.5}
+.sw .l b{display:block;font-size:11.6px;color:var(--ink)}
+.sw .l span{font-family:var(--mono);font-size:10px;color:var(--ink3)}
+.typescale div{display:flex;align-items:baseline;gap:16px;padding:11px 2px;border-bottom:1px dashed var(--line);color:var(--ink)}
+.typescale .s{font-family:var(--mono);font-size:9.5px;color:var(--ink3);width:80px;flex:none;letter-spacing:.04em}
+
+/* ===== screen library ===== */
+.gal{display:grid;grid-template-columns:minmax(340px,1fr) 384px;gap:32px;margin:26px 0 8px;align-items:start}
+@media(max-width:1120px){.gal{grid-template-columns:1fr}}
+.devwrap{display:flex;flex-direction:column;align-items:center;gap:14px;position:sticky;top:24px}
+.device{position:relative;padding:13px 13px 26px;border-radius:32px;
+  background:linear-gradient(158deg,#39454b 0%,#1a2227 18%,#0b1114 62%,#05090b 100%);
+  border:1px solid #2e3c44;
+  box-shadow:var(--sh-l),inset 0 1px 0 rgba(255,255,255,.16),inset 0 -1px 0 rgba(0,0,0,.7)}
+.device::before{content:"";position:absolute;inset:4px;border-radius:28px;border:1px solid rgba(255,255,255,.055);pointer-events:none}
+.device::after{content:"NOVUM PIVOT · V1 · 3.5\" 320×480";position:absolute;left:0;right:0;bottom:8px;text-align:center;
+  font-family:var(--mono);font-size:7px;letter-spacing:.2em;color:#4d626b}
+.devbar{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:9.5px;color:#6d8189;
+  padding:0 2px 9px;letter-spacing:.06em}
+.devbar .dot{width:5px;height:5px;border-radius:50%;background:#2f8f83;box-shadow:0 0 0 3px rgba(47,143,131,.14)}
+.devbar .sp{margin-left:auto}
+.box{width:320px;height:480px;border-radius:6px;overflow:hidden;background:#000;
+  box-shadow:0 0 0 1px #04070a,0 10px 24px -12px rgba(0,0,0,.8)}
+
+/* in-screen variables & components (dark / light) */
+.screen{width:320px;height:480px;overflow:hidden;background:#0E1116;color:#E6EDF3;font-size:14px;line-height:1.28;
+  display:flex;flex-direction:column;position:relative;user-select:none;
+  --bg:#0E1116;--p:#151C24;--p2:#1C2632;--ln:#263140;--t1:#E6EDF3;--t2:#9AA7B4;--t3:#6B7785;--a:#3FB6A8;--a2:#57D6C4;
+  --wa:#E0A458;--er:#E06868;--in:#5B8DEF;--ok:#4FD08A}
+.screen.light{background:#F4F6F5;color:#14181C;
+  --bg:#F4F6F5;--p:#FFFFFF;--p2:#EDF1EF;--ln:#D8DFE2;--t1:#14181C;--t2:#5A666C;--t3:#8A9599;--a:#0E8C7E;--a2:#0B6F64}
+.screen .bar{height:26.5px;display:flex;align-items:center;gap:6.5px;padding:0 12px;font-size:12px;color:var(--t2);
+  border-bottom:1px solid var(--ln);flex:none}
+.screen .bar b{color:var(--t1);font-weight:600;font-family:var(--mono)}
+.screen .bar .sp{margin-left:auto;display:flex;align-items:center;gap:6.5px;font-family:var(--mono);font-size:11.5px}
+.screen .bar .bt{width:18.5px;height:9.5px;border:1px solid var(--t3);border-radius:2.5px;position:relative}
+.screen .bar .bt::after{content:"";position:absolute;inset:1px;right:5.5px;background:var(--a);border-radius:1px}
+.screen .nav{height:45.5px;display:flex;align-items:center;gap:8px;padding:0 10.5px;border-bottom:1px solid var(--ln);flex:none}
+.screen .nav .bk{width:32px;height:32px;display:grid;place-items:center;border-radius:8px;color:var(--t2);cursor:pointer}
+.screen .nav .bk:hover{background:var(--p2);color:var(--t1)}
+.screen .nav .ttl{font-size:16.5px;font-weight:650}
+.screen .nav .rt{margin-left:auto;font-size:12.5px;color:var(--t2);font-family:var(--mono);display:flex;align-items:center;gap:4px}
+.screen .body{flex:1;min-height:0;overflow:hidden;padding:10.5px;display:flex;flex-direction:column;gap:6.5px}
+.screen .body::-webkit-scrollbar{width:0}
+.screen .row{display:flex;align-items:center;gap:9.5px;background:var(--p);border:1px solid var(--ln);border-radius:10.5px;
+  padding:6.5px 9.5px;min-height:56px;cursor:pointer}
+.screen .row:hover{border-color:#33514e}
+.screen .row.flat{background:transparent;border:0;border-bottom:1px solid var(--ln);border-radius:0;padding:9.5px 2.5px}
+.screen .lic{width:32px;height:32px;border-radius:9.5px;background:var(--p2);display:grid;place-items:center;color:var(--a);flex:none}
+.screen .t{min-width:0;flex:1}
+.screen .t b{display:block;font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.screen .t span{display:block;font-size:12.5px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.screen .chip{font-size:11.5px;padding:1px 6.5px;border-radius:5.5px;background:var(--p2);color:var(--t2);font-family:var(--mono);flex:none}
+.screen .chip.a{background:rgba(63,182,168,.16);color:var(--a)}
+.screen .chip.ok{background:rgba(79,208,138,.16);color:var(--ok)}
+.screen .chev{color:var(--t3);flex:none;display:grid;place-items:center}
+.screen .sect{font-size:12px;letter-spacing:.08em;color:var(--t3);margin:2.5px 0 -2.5px;text-transform:uppercase}
+.screen .kv{display:flex;align-items:baseline;gap:8px;font-size:13.5px;color:var(--t2);padding:6px 0;border-bottom:1px dashed var(--ln)}
+.screen .kv:last-child{border-bottom:0}
+.screen .kv b{margin-left:auto;color:var(--t1);font-family:var(--mono);font-size:13.5px;font-weight:600;text-align:right}
+.screen .btn{height:45.5px;border-radius:10.5px;display:grid;place-items:center;gap:6.5px;font-size:14.5px;font-weight:600;
+  background:var(--a);color:#052421;cursor:pointer;flex:none}
+.screen .btn.sec{background:var(--p);color:var(--t1);border:1px solid var(--ln)}
+.screen .btn.danger{background:rgba(224,104,104,.16);color:var(--er);border:1px solid rgba(224,104,104,.5)}
+.screen .btn.sm{height:29.5px;padding:0 10.5px;font-size:12px;border-radius:8px;background:var(--a);color:#052421;width:auto}
+.screen .btn.sm.dis{background:var(--p2);color:var(--t3)}
+.screen .toggle{width:42.5px;height:24px;border-radius:14.5px;background:var(--p2);border:1px solid var(--ln);position:relative;flex:none;cursor:pointer}
+.screen .toggle::after{content:"";position:absolute;top:2.5px;left:2.5px;width:16px;height:16px;border-radius:50%;background:var(--t3);transition:.15s}
+.screen .toggle.on{background:rgba(63,182,168,.25);border-color:rgba(63,182,168,.6)}
+.screen .toggle.on::after{left:21.5px;background:var(--a)}
+.screen .sld{height:5.5px;flex:1;border-radius:4px;background:var(--p2);position:relative;min-width:80px}
+.screen .sld::before{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--w,50%);border-radius:4px;background:linear-gradient(90deg,var(--a),var(--a2))}
+.screen .sld::after{content:"";position:absolute;top:-5.5px;left:calc(var(--w,50%) - 6.5px);width:13.5px;height:13.5px;border-radius:50%;background:var(--t1);box-shadow:0 0 0 2.5px var(--p)}
+.screen .v{font-family:var(--mono);font-size:12.5px;color:var(--t2);width:42.5px;text-align:right}
+.screen .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10.5px 2.5px}
+.screen .app{display:flex;flex-direction:column;align-items:center;gap:5.5px;padding:2.5px;border-radius:10.5px;cursor:pointer}
+.screen .app:hover{background:var(--p)}
+.screen .app i{width:45.5px;height:45.5px;border-radius:13.5px;background:var(--p);border:1px solid var(--ln);display:grid;place-items:center;color:var(--a)}
+.screen .app span{font-size:11.5px;color:var(--t2)}
+.screen .app.hl i{background:rgba(63,182,168,.15);border-color:rgba(63,182,168,.55)}
+.screen .app.hl span{color:var(--a)}
+.screen .wdg{margin-top:auto;background:var(--p);border:1px solid var(--ln);border-radius:12px;padding:8px 10.5px;display:flex;align-items:center;gap:10.5px;color:var(--a)}
+.screen .wdg .w1 b{display:block;font-size:13.5px;color:var(--t1)}
+.screen .wdg .w1 span{font-size:11.5px;color:var(--t3)}
+.screen .pdots{display:flex;gap:5.5px;justify-content:center;margin-top:2.5px}
+.screen .pdots i{width:5.5px;height:5.5px;border-radius:50%;background:var(--t3);opacity:.5}
+.screen .pdots i.on{background:var(--a);width:16px;border-radius:2.5px;opacity:1}
+.screen .dock{height:50.5px;border-top:1px solid var(--ln);display:grid;grid-template-columns:repeat(4,1fr);align-items:center;
+  justify-items:center;color:var(--t2);flex:none}
+.screen .dock>*:first-child{color:var(--a)}
+.screen .qt{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.screen .qt div{height:58.5px;border-radius:12px;border:1px solid var(--ln);background:var(--p);display:grid;place-items:center;color:var(--t2);cursor:pointer}
+.screen .qt div.on{background:rgba(63,182,168,.15);border-color:rgba(63,182,168,.55);color:var(--a)}
+.screen .nt{background:var(--p);border:1px solid var(--ln);border-radius:10.5px;padding:8px 10.5px;cursor:pointer}
+.screen .nt .h{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--t2)}
+.screen .nt .h b{color:var(--t1);font-size:14px}
+.screen .nt .ti{font-size:14px;font-weight:600;margin-top:4px}
+.screen .nt .tx{font-size:12.5px;color:var(--t3);margin-top:2.5px}
+.screen .segr{display:flex;gap:5.5px}
+.screen .segr span{flex:1;text-align:center;padding:6.5px 0;border:1px solid var(--ln);border-radius:9.5px;
+  font-size:12.5px;color:var(--t2);background:var(--p);cursor:pointer}
+.screen .segr span.on{background:rgba(63,182,168,.18);border-color:rgba(63,182,168,.55);color:var(--a);font-weight:600}
+.screen .seg2{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--ln);border-radius:12px;overflow:hidden;background:var(--p)}
+.screen .seg2 span{padding:8px 0;text-align:center;font-size:13.5px;color:var(--t2);cursor:pointer}
+.screen .seg2 span.on{background:rgba(63,182,168,.18);color:var(--a);font-weight:600}
+.screen .pw{display:flex;gap:9.5px;justify-content:center;padding:5.5px 0}
+.screen .pw i{width:12px;height:12px;border-radius:50%;background:var(--p2);border:1px solid var(--ln)}
+.screen .pw i.f{background:var(--a);border-color:var(--a)}
+.screen .kbd{margin-top:auto;background:var(--p);border-top:1px solid var(--ln);padding:8px;display:flex;flex-direction:column;gap:5.5px;flex:none}
+.screen .krow{display:flex;gap:5.5px}
+.screen .key{flex:1;height:34.5px;border-radius:6.5px;background:var(--p2);display:grid;place-items:center;font-size:16px;color:var(--t1)}
+.screen .key.wide{flex:1.6;font-size:14.5px}
+.screen .key.space{flex:4}
+.screen .callout{font-size:14px;color:var(--t2);border-left:2.5px solid var(--a);background:var(--p);padding:9.5px 12px;border-radius:0 9.5px 9.5px 0}
+.screen .ring{width:114.5px;height:114.5px;margin:8px auto 0;border-radius:50%;display:grid;place-items:center;position:relative;
+  background:conic-gradient(var(--a) 0 82%,var(--p2) 82% 100%)}
+.screen .ring::before{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--bg)}
+.screen .ring .n{position:relative;font-family:var(--mono);font-size:26.5px;font-weight:700}
+.screen .ring .n small{font-size:14.5px;color:var(--t2)}
+.screen .shop{display:flex;align-items:center;gap:9.5px;background:var(--p);border:1px solid var(--ln);border-radius:10.5px;padding:8px 9.5px;cursor:pointer}
+.screen .th{width:37.5px;height:37.5px;border-radius:10.5px;background:var(--p2);display:grid;place-items:center;color:var(--a);flex:none}
+.screen .shop .m{flex:1;min-width:0}
+.screen .shop .m b{display:block;font-size:15.5px}
+.screen .shop .m span{display:block;font-size:12.5px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.screen .pbar{height:6.5px;border-radius:5.5px;background:var(--p2);overflow:hidden}
+.screen .pbar i{display:block;height:100%;width:64%;border-radius:5.5px;background:linear-gradient(90deg,var(--a),var(--a2))}
+.screen .overlay{position:absolute;inset:0;background:rgba(6,9,11,.62);display:grid;place-items:center;padding:18.5px;backdrop-filter:blur(2.5px);z-index:6}
+.screen .dlg{width:100%;background:var(--p);border:1px solid var(--ln);border-radius:17.5px;padding:18.5px}
+.screen .dlg h5{margin:0 0 8px;font-size:17.5px}
+.screen .dlg p{margin:0;color:var(--t2);font-size:14.5px;line-height:1.55}
+.screen .dlg .acts{display:flex;gap:9.5px;margin-top:16px}
+.screen .dlg .acts>*{flex:1;height:45.5px;font-size:15.5px}
+.screen .toast{position:absolute;left:50%;bottom:77.5px;transform:translateX(-50%);background:rgba(12,17,20,.95);
+  border:1px solid #2c3d46;color:#dfe9ee;border-radius:9.5px;padding:8px 13.5px;font-size:14px;white-space:nowrap;z-index:9}
+.screen .empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10.5px;color:var(--t2)}
+.screen .empty .ic{width:74.5px;height:74.5px;border-radius:21.5px;background:var(--p);border:1px solid var(--ln);display:grid;place-items:center;color:var(--a)}
+
+/* spec panel */
+.spec{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:0;overflow:hidden;box-shadow:var(--sh-s)}
+.spec .hd{padding:16px 18px 14px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:10px;
+  background:linear-gradient(180deg,#fcfdfc,#fff)}
+.spec .hd b{font-size:15.5px;letter-spacing:-.015em;font-weight:700}
+.spec .hd span{margin-left:auto;font-family:var(--mono);font-size:9.5px;color:var(--ink3);letter-spacing:.06em}
+.spec .bd{padding:16px 18px 18px}
+.spec ul{margin:0;padding-left:16px;font-size:12.8px;color:var(--ink2)}
+.spec ul li{margin:7px 0}
+.spec .sw-row{display:flex;gap:6px;margin-top:14px}
+.spec .sw-row i{width:21px;height:21px;border-radius:6px;border:1px solid rgba(0,0,0,.07);box-shadow:var(--sh-s)}
+.spec .base{margin-top:16px;border-top:1px solid var(--line);padding-top:14px;font-size:11.8px;color:var(--ink3);line-height:1.7}
+.spec .base b{color:var(--ink2);font-family:var(--mono);font-size:11px}
+.gal-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 0}
+.seg{display:inline-flex;border:1px solid var(--line);background:rgba(255,255,255,.8);border-radius:10px;overflow:hidden;padding:2px;gap:2px;box-shadow:var(--sh-s)}
+.seg button{border:0;background:transparent;font:inherit;font-size:11.5px;color:var(--ink2);padding:4.5px 12px;cursor:pointer;border-radius:8px;transition:.16s}
+.seg button:hover{color:var(--ink)}
+.seg button.on{background:var(--acc);color:#fff;box-shadow:0 2px 8px -3px rgba(14,140,126,.7)}
+.btnline{border:1px solid var(--line);background:rgba(255,255,255,.85);border-radius:10px;font:inherit;font-size:11.5px;color:var(--ink2);
+  padding:5.5px 12px;cursor:pointer;transition:.16s;box-shadow:var(--sh-s)}
+.btnline:hover{border-color:rgba(14,140,126,.45);color:var(--acc);background:#fff}
+.count{font-family:var(--mono);font-size:10px;color:var(--ink3);margin-left:auto;letter-spacing:.06em}
+
+/* overview grid */
+.gv{display:none;grid-template-columns:repeat(auto-fill,minmax(206px,1fr));gap:16px;margin:22px 0}
+.gv.on{display:grid}
+.cell{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;
+  box-shadow:var(--sh-s);transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.cell:hover{transform:translateY(-3px);border-color:#bcd6cf;box-shadow:var(--sh-m)}
+.cell .ph{position:relative;width:100%;padding-top:150%;overflow:hidden;border-radius:9px;background:#0E1116}
+.cell .ph .screen{transform:scale(.5);transform-origin:top left;position:absolute;top:0;left:0}
+.cell .cap{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:11px;color:var(--ink2)}
+.cell .cap .n{font-family:var(--mono);font-size:9.5px;color:var(--ink3)}
+.cell .cap .g{margin-left:auto;font-size:9.5px;color:var(--ink3)}
+
+.footer{padding:44px 0 0;font-size:11.8px;color:var(--ink3);line-height:1.9;max-width:80ch}
+@media(max-width:920px){
+  .shell{display:block;max-width:100%}
+  .side{position:sticky;top:0;z-index:40;height:auto;max-height:none;overflow:visible;
+    display:flex;align-items:center;gap:10px;padding:10px 16px;
+    background:rgba(252,253,252,.9);border-right:0;border-bottom:1px solid var(--line);
+    backdrop-filter:blur(18px)}
+  .side .issue,.side .navlbl,.side #chapnav,.side #screenlist{display:none!important}
+  .side .brand{margin:0}
+  .side .brand small{display:none}
+  .side .langsw{flex:0 0 132px;margin:0 0 0 auto}
+  .main{padding:8px 16px 64px;min-width:0;overflow-x:hidden}
+  .cover{padding:40px 0 32px}
+  .cover h1{font-size:36px}
+  .cover .lede{font-size:15px}
+  .cover .statgrid{grid-template-columns:1fr 1fr}
+  .meta{flex-wrap:wrap}
+  section{padding:44px 0 20px}
+  section[id]::after{display:none}
+  table{font-size:12px}
+  th,td{padding:9px 11px}
+  .gal{grid-template-columns:1fr}
+}
+
+/* ===== v1.9 refinements ===== */
+.devwrap{background:radial-gradient(130% 90% at 50% -10%,#ffffff 0%,#f2f6f4 62%,#eef3f1 100%);
+  border:1px solid var(--line);border-radius:26px;padding:26px 20px 22px;box-shadow:var(--sh-s)}
+.devwrap .devbar{width:100%;padding:0 4px 12px}
+.cover>*{animation:rise .8s cubic-bezier(.2,.7,.2,1) both}
+.cover>*:nth-child(1){animation-delay:.02s}
+.cover>*:nth-child(2){animation-delay:.08s}
+.cover>*:nth-child(3){animation-delay:.14s}
+.cover>*:nth-child(4){animation-delay:.2s}
+.cover>*:nth-child(5){animation-delay:.26s}
+.cover>*:nth-child(6){animation-delay:.32s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#readingbar{position:fixed;left:0;top:0;height:2px;width:0;z-index:99;
+  background:linear-gradient(90deg,#0e8c7e,#17a597 55%,#1f7ae0);box-shadow:0 0 12px rgba(23,165,151,.5)}
+h2{position:relative}
+h2::after{content:"";display:block;width:44px;height:3px;border-radius:3px;margin-top:18px;
+  background:linear-gradient(90deg,var(--acc),rgba(14,140,126,0));opacity:.85}
+@media(max-width:920px){.devwrap{padding:16px 12px 14px;border-radius:20px}}
+
+html[data-lang="zh"] body{letter-spacing:0}
+html[data-lang="zh"] .lead,html[data-lang="zh"] p{line-height:1.88}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="10" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h7l5 5v13H6z"/><path d="M13 3v5h5"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4h14v13l-4 3H5z"/><path d="M8 9h8M8 13h5"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8 7.5h8M8 12h2M12 12h2M16 12h.5M8 16h2M12 16h2M16 16h.5"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><circle cx="7.5" cy="17" r="2.6"/><circle cx="17" cy="15" r="2.6"/><path d="M10 17V7l9-2v10"/></symbol>
+  <symbol id="i-game" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="9" rx="4.5"/><path d="M8 12.5h2M9 11.5v2M15 12h.5M17 13.5h.5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M4 7h5l2 2.5h9V19H4z"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5"/><circle cx="12" cy="12" r="2"/><path d="M12 6V3M12 21v-3M6 12H3M21 12h-3"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h4l1.5-2h5L16 8h4v11H4z"/><circle cx="12" cy="13" r="3.2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.5H6.2z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></symbol>
+  <symbol id="i-ai" viewBox="0 0 24 24"><path d="M12 3.5l1.9 4.6 4.6 1.9-4.6 1.9L12 16.5l-1.9-4.6L5.5 10l4.6-1.9z"/><path d="M18.5 16.5l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9z"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M4 9.5a12 12 0 0 1 16 0M7 13a8 8 0 0 1 10 0"/><circle cx="12" cy="17.5" r="1.6"/></symbol>
+  <symbol id="i-bt" viewBox="0 0 24 24"><path d="M7 7l10 8-5 4V4l5 4L7 17"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9.5h3L12 5v14L7 14.5H4z"/><path d="M16 9.5a4 4 0 0 1 0 5"/></symbol>
+  <symbol id="i-batt" viewBox="0 0 24 24"><rect x="3" y="8" width="16" height="9" rx="2"/><path d="M21 11v3"/><path d="M6 11h6v4H6z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v6c0 4-3 6.5-7 8.5-4-2-7-4.5-7-8.5V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.5-5.4"/><path d="M19 4v4.5h-4.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 5v14M4.5 16.5 7 19l2.5-2.5M14 7h6M14 12h4M14 17h2"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M4 17l5-4 4 3 3-2 4 3"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></symbol>
+</svg>
+
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><img class="bmark" src="assets/mark.png" alt="Novum Pivot OS"><div class="bname">Novum Pivot OS<small>DESIGN MANUAL · V1.9</small></div></div>
+    <div class="issue">ESP32-S3 · 3.5″ 320×480 · 2026-12</div>
+    <div class="langsw" id="langsw"><button data-lang="en">EN</button><button data-lang="zh">中文</button></div>
+    <div class="navlbl">MANUAL</div>
+    <div id="chapnav"></div>
+    <div class="navlbl" id="screensLbl" style="display:none">SCREEN LIBRARY</div>
+    <div id="screenlist"></div>
+  </aside>
+
+  <main class="main">
+    <header class="cover" id="cover">
+      <img class="covermark" src="assets/mark.png" alt="Novum Pivot OS">
+      <div class="eyebrow">Product design manual · hardware · peripherals · interface</div>
+      <h1>Novum Pivot OS<br><em>one base, many devices.</em></h1>
+      <p class="lede">An open terminal operating system. <b>V1 is one board, specified to the pin</b>: an ESP32-S3 with 8 MB of
+      PSRAM driving a 3.5″ 320 × 480 IPS panel. No second tier, no optional configuration — this manual merges the product
+      whitepaper and the interface specification into a single reference: the V1 hardware and pin map, three application
+      formats, the Novum Pivot UI language laid out natively at 320 × 480, and the 30-screen library.</p>
+      <div class="meta">
+        <span class="chip">Version <b>1.9</b> · 2026-12-23</span>
+        <span class="chip">Reference board <b>V1 · S3</b></span>
+        <span class="chip">Panel <b>320 × 480</b></span>
+        <span class="chip">App formats <b>3</b></span>
+        <span class="chip">Screens <b>30</b></span>
+      </div>
+      <div class="statgrid">
+        <div><b>320×480</b><span>physical panel</span></div>
+        <div><b>8 MB</b><span>PSRAM</span></div>
+        <div><b>3</b><span>application formats</span></div>
+        <div><b>30</b><span>screens, one grid</span></div>
+      </div>
+    </header>
+
+    <section id="s00">
+      <div class="eyebrow">00 — Overview</div>
+      <h2>What Novum Pivot OS is</h2>
+      <p class="lead">Novum Pivot OS is not a handheld, not an AI badge, and not a dashboard. It is a
+      <b>terminal substrate</b>: one firmware base whose shape is defined by two description files — a board
+      profile and a peripheral profile. Change the files, not the firmware, and the same system boots as a
+      pocket PDA, a desktop instrument, an AI badge, or a sensor node.</p>
+
+      <h3>0.1 Product positioning</h3>
+      <div class="grid2">
+        <div class="tile"><div class="k">Form 01</div><h4>Handheld terminal</h4><p>PDA, notes, agenda, handwriting, barcode inventory. Touch-first, one hand.</p></div>
+        <div class="tile"><div class="k">Form 02</div><h4>Console</h4><p>Small handheld console, arcade collections, puzzle and casual games, physical keys and stick.</p></div>
+        <div class="tile"><div class="k">Form 03</div><h4>Desktop instrument</h4><p>Clock, timer, weather panel, data monitor, desk status plate. Always powered.</p></div>
+        <div class="tile"><div class="k">Form 04</div><h4>AI badge</h4><p>Voice Q&amp;A, prompt cards, identity display, pocket assistant with a single key.</p></div>
+        <div class="tile"><div class="k">Form 05</div><h4>Creative device</h4><p>Sensor nodes, patch panels, interactive art, teaching kits.</p></div>
+        <div class="tile"><div class="k">Form 06</div><h4>Yours</h4><p>Combine screen, keys, audio and peripherals; write one profile and it becomes a new board.</p></div>
+      </div>
+
+      <h3>0.2 Six design principles</h3>
+      <table>
+        <tr><th style="width:190px">Principle</th><th>What it means in practice</th></tr>
+        <tr><td><b>Fast first, single foreground</b></td><td>Instant boot, instant app start, instant wake. Exactly one interactive app at a time; the background keeps only a few daemons.</td></tr>
+        <tr><td><b>Hardware decoupling</b></td><td>Two description layers: <code>board.json</code> (screen, touch, audio, power, keys, Dock) and <code>peripheral.json</code> (protocol, address, power rail).</td></tr>
+        <tr><td><b>No-flash applications</b></td><td>Apps are <code>.app</code> packages on local storage: copy to install, delete to uninstall. Store downloads never require a firmware rebuild.</td></tr>
+        <tr><td><b>Plug and play peripherals</b></td><td>Hot-plug Dock, automatic enumeration, permission on demand. Apps address a logical peripheral ID, never an I²C address or pin.</td></tr>
+        <tr><td><b>AI as a system service</b></td><td>A standardised AI gateway and prompt schema. Apps call Doubao or Qwen; a non-developer can generate a compliant app by asking.</td></tr>
+        <tr><td><b>Open by default</b></td><td>Permissive licence for kernel, runtime, drivers and sample apps. The community can contribute boards, peripherals and drivers.</td></tr>
+      </table>
+
+      <h3>0.3 What changed from V0.1 to this manual</h3>
+      <table>
+        <tr><th style="width:150px">Area</th><th>V0.1 whitepaper</th><th>This manual (V1.9)</th></tr>
+        <tr><td>Hardware</td><td>Chip comparison and a target list</td><td>V1 board specified end to end: ESP32-S3 + 3.5″ 320 × 480, full pin map, rail budget, <code>board.json</code>, antenna rules</td></tr>
+        <tr><td>Peripherals</td><td>One sentence about keys, LEDs and GPIO</td><td>PAL abstraction, 9 categories / 60+ models, <code>peripheral.json</code>, hot-plug enumeration, power budget</td></tr>
+        <tr><td>Expansion</td><td>None</td><td>12-pin Dock bus with ID-resistor coding, keying, current limiting, Grove / Qwiic adapters</td></tr>
+        <tr><td>Interface</td><td>Colour, type and grid described in prose</td><td>Tokenised Novum Pivot UI 1.0 language plus a 30-screen, theme-switchable, clickable library</td></tr>
+        <tr><td>Deliverability</td><td>Directional</td><td>Every chapter ends in something you can paste into an engine: JSON, API signatures, sizes, states</td></tr>
+      </table>
+
+      <h3>0.4 Against a typical AI badge</h3>
+      <table>
+        <tr><th style="width:190px">Dimension</th><th>Typical AI badge / card</th><th>Novum Pivot OS</th></tr>
+        <tr><td>Function carrier</td><td>Firmware is the app; changing function means reflashing</td><td>Fixed firmware plus installable <code>.app</code></td></tr>
+        <tr><td>Dependencies</td><td>Usually needs a phone app or a PC backend</td><td>Self-contained: screen, touch and network on the device</td></tr>
+        <tr><td>Hardware fit</td><td>Locked to one board</td><td>Board profile + peripheral profile</td></tr>
+        <tr><td>Expansion</td><td>Closed, no standard port</td><td>12-pin Dock, hot-plug</td></tr>
+        <tr><td>Ecosystem</td><td>Vendor-locked</td><td>Open store, anyone can publish and fork</td></tr>
+        <tr><td>UI consistency</td><td>Each vendor invents its own</td><td>One LVGL component library and token set across boards</td></tr>
+      </table>
+
+      <h3>0.5 Design lineage</h3>
+      <ul>
+        <li><b>Palm:</b> single foreground, fast wake, independent app packages, pen-first interaction, unified system services.</li>
+        <li><b>Symbian:</b> lightweight, wide hardware coverage, developer-friendly, restrained resource use.</li>
+        <li><b>BlackBerry:</b> message first, stability first, efficient input.</li>
+        <li><b>Pocket PC / Windows Mobile:</b> one HAL, one API surface, consistent behaviour across hardware.</li>
+        <li><b>Hardware community:</b> the Grove / Qwiic / micro:bit plug-and-play instinct, pushed to “a profile is a device”.</li>
+      </ul>
+      <div class="callout"><b>Reading order.</b> Chapters 01–03 describe the machine, 04–05 how it grows, 06 the visual language, 07 the screen library, 08–10 how software and AI arrive, 11 what ships when.</div>
+    </section>
+
+    <section id="s01">
+      <div class="eyebrow">01 — Architecture</div>
+      <h2>Eight layers, one contract</h2>
+      <p>The API contract at the top never changes. Every hardware difference sinks into drivers, profiles and one new abstraction layer added in this version: PAL.</p>
+
+      <div class="layers">
+        <div class="layer"><div class="nm">Applications<span>.pva / .bin</span></div><div class="ds">Declarative light apps by default, native images in a slot when every frame matters, cloud apps when the phone is the screen.</div></div>
+        <div class="layer"><div class="nm">System apps<span>PREINSTALLED</span></div><div class="ds">Launcher, Store, AI Assistant, Settings, Files, Peripherals — built with the same API as third parties.</div></div>
+        <div class="layer"><div class="nm">App manager<span>SANDBOX</span></div><div class="ds">Lifecycle, resource reclamation, permission interception, event dispatch, forced teardown on exit.</div></div>
+        <div class="layer"><div class="nm">AI gateway<span>SERVICE</span></div><div class="ds">Uniform JS AI API and prompt templates over Doubao and Qwen: Q&amp;A, transcription, summary, app generation.</div></div>
+        <div class="layer"><div class="nm">System services<span>API v1.x</span></div><div class="ds">Storage, network, audio, clock, power, display, input, notifications. Promise-based; no pins, no registers.</div></div>
+        <div class="layer new"><div class="nm">PAL<span>NEW IN V1.0</span></div><div class="ds">Peripheral registry and enumeration, logical IDs, capability descriptors, hot-plug events, power budget, conflict arbitration, permission hooks.</div></div>
+        <div class="layer"><div class="nm">Hardware description<span>board.json</span></div><div class="ds">Screen, touch, codec, backlight, keys, IO occupancy; peripheral mount table, addresses, rails; board selection and parameter injection.</div></div>
+        <div class="layer"><div class="nm">Drivers<span>COMPONENTS</span></div><div class="ds">LCD, touch, I²S, SD, ADC, PMIC and peripheral drivers — registered on demand, trimmable, extensible.</div></div>
+        <div class="layer"><div class="nm">Base<span>IDF + FreeRTOS</span></div><div class="ds">Scheduling, queues, semaphores, heap and PSRAM management, interrupts, watchdog, sleep and wake.</div></div>
+      </div>
+      <p>Graphics: <b>LVGL</b> renders every surface — windows, controls, canvas, fonts. No second toolkit, no per-app renderer.</p>
+
+      <h3>1.1 Task model</h3>
+      <table>
+        <tr><th style="width:190px">Task class</th><th>Responsibility</th><th style="width:210px">Budget</th></tr>
+        <tr><td><b>Foreground (exclusive)</b></td><td>Launcher or the current app owns screen and input; exit destroys all of its resources.</td><td>One instance, ≤ 3 MB PSRAM</td></tr>
+        <tr><td><b>Daemons (few)</b></td><td>RTC alarms, WiFi keep-alive, SD detection, peripheral polling, AI callbacks. No heavy business logic.</td><td>4–6 tasks, ≤ 120 KB stack total</td></tr>
+      </table>
+      <p>Concurrent foreground apps are deliberately unsupported: it matches the PSRAM reality of ESP32, avoids fragmentation and keeps the model predictable for both users and app authors.</p>
+
+      <h3>1.2 Memory and storage model</h3>
+      <table>
+        <tr><th style="width:150px">Medium</th><th>Holds</th><th style="width:240px">Typical budget (S3 · 8 MB PSRAM)</th></tr>
+        <tr><td>Internal SRAM</td><td>Services, drivers, DMA buffers, WiFi/BLE stack</td><td>≈ 320 KB free; reserve ≥ 80 KB for WiFi</td></tr>
+        <tr><td>PSRAM</td><td>JS contexts, canvas buffers, image decode, runtime objects</td><td>8 MB; a single app ≤ 3 MB</td></tr>
+        <tr><td>Flash</td><td>Firmware, NVS, LittleFS system resources</td><td>16 MB: firmware ≤ 9 MB, resources ≤ 3 MB</td></tr>
+        <tr><td>SD (FATFS)</td><td>App repository, private data, public files, recordings</td><td>≥ 8 GB, Class 10 / A1</td></tr>
+      </table>
+      <p>App assets stream from SD, never fully preloaded. A manifest declares <code>min_psram_kb</code>; if PSRAM is short the launch is refused with an explicit message instead of an out-of-memory crash.</p>
+
+      <h3>1.3 Boot sequence</h3>
+      <ol>
+        <li><b>Power on</b> — clock, heap, PSRAM, watchdog, partition mount.</li>
+        <li><b>Board profile</b> — read <code>board.json</code>, initialise display, touch, backlight, audio, PMIC.</li>
+        <li><b>PAL enumeration</b> — probe Dock slots, scan buses, attach <code>peripheral.json</code>, publish <code>attach</code> events.</li>
+        <li><b>Services up</b> — storage, network (deferred), clock, notifications, AI gateway.</li>
+        <li><b>Launcher</b> — first frame within 1.2 s on S3, 2.0 s on C3 from cold boot.</li>
+      </ol>
+    </section>
+
+    <section id="s02">
+      <div class="eyebrow">02 — Hardware · V1 reference board</div>
+      <h2>One board, specified</h2>
+      <p class="lead">V1 has exactly one board: an <b>ESP32-S3-WROOM-1-N16R8</b> driving a <b>3.5″ 320 × 480 IPS</b> panel over an
+      8-bit 8080 bus. This chapter is the specification you can hand to a layout engineer — block list, pin map, rails,
+      PSRAM budget, antenna rules and the board profile itself. Every row is a decision with a number attached, not a preference.</p>
+
+      <h3>2.1 Block list</h3>
+      <table>
+        <tr><th style="width:110px">Block</th><th style="width:200px">Part</th><th>Consequence for the OS</th></tr>
+        <tr><td>Module</td><td class="mono">ESP32-S3-WROOM-1-N16R8</td><td>Dual-core LX7 at 240 MHz, 16 MB flash, <b>8 MB octal PSRAM</b>, Wi-Fi + BLE 5, native USB. The PSRAM is why this board exists: 320 × 480 double buffering, voice ring buffers and native app images fit at once.</td></tr>
+        <tr><td>Display</td><td class="mono">ST7796U · 3.5″ IPS · 320 × 480</td><td>8-bit 8080 parallel at 40 MHz, RGB565, 350–500 nit. 2.3× the pixels of a 240 × 320 panel, and a bus that keeps up with them.</td></tr>
+        <tr><td>Touch</td><td class="mono">GT911 · 5-point capacitive</td><td>I²C 400 kHz, address 0x5D. Five points are what make swipe, pinch and edge gestures meaningful; a single point would make the whole gesture vocabulary decorative.</td></tr>
+        <tr><td>USB</td><td class="mono">Native USB · Type-C on GPIO19/20</td><td>No CH340. Flashing, UF2-style recovery and a CDC console all run over one cable — and the two pins cost us nothing else.</td></tr>
+        <tr><td>Storage</td><td class="mono">microSD · SDIO 1-bit</td><td>The app volume. One-bit SDIO instead of SPI saves a pin and roughly doubles throughput.</td></tr>
+        <tr><td>Audio</td><td class="mono">ES8311 + NS4150B + 2 × MEMS mic</td><td>Voice is on-board here, not an add-on module: full duplex I²S in and out. The AI chapter assumes this board.</td></tr>
+        <tr><td>Power</td><td class="mono">AXP2101 · 3.7 V 2000 mAh</td><td>Charger, gauge and switchable rails in one part. The Power screen finally shows a percentage, not a voltage.</td></tr>
+        <tr><td>Expansion</td><td class="mono">2 × 5-pin header · I²C dock contacts</td><td>All spare IO sits behind a PCA9554 expander, so headers and dock share one bus.</td></tr>
+      </table>
+
+      <h3>2.2 Pin map, as specified</h3>
+      <table>
+        <tr><th style="width:150px">Signal</th><th style="width:110px">GPIO</th><th>Note</th></tr>
+        <tr><td>LCD D0–D7</td><td class="mono">4 5 6 7 15 16 17 18</td><td>8080 8-bit data. Keep these eight on one side of the module and route them as a bus.</td></tr>
+        <tr><td>LCD WR / CS / DC</td><td class="mono">21 / 47 / 48</td><td>WR is the pixel clock at 40 MHz. DC stays a plain GPIO.</td></tr>
+        <tr><td>LCD + touch RST</td><td class="mono">14</td><td>One shared reset: a panel reset also resets touch, so touch re-init must follow it.</td></tr>
+        <tr><td>Backlight</td><td class="mono">38</td><td>LEDC PWM. The brightness slider binds here.</td></tr>
+        <tr><td>I²C SDA / SCL</td><td class="mono">39 / 40</td><td>One bus for GT911, ES8311 and the PCA9554 expander.</td></tr>
+        <tr><td>Touch INT</td><td class="mono">41</td><td>Interrupt, or poll at 50 Hz when the expander owns the line.</td></tr>
+        <tr><td>I²S BCLK / WS / DOUT / DIN</td><td class="mono">1 / 2 / 42 / 9</td><td>Codec side. DIN is the microphone path — the headroom the earlier kits never had.</td></tr>
+        <tr><td>SD CLK / CMD / D0</td><td class="mono">10 / 11 / 12</td><td>SDIO 1-bit. Card detect is polled, not wired.</td></tr>
+        <tr><td>Key / LED</td><td class="mono">0 / 8 / 13</td><td>BOOT as the hardware key, one user key, one RGB LED — the last three free pins.</td></tr>
+        <tr><td>Console</td><td class="mono">UART0 · 43 / 44 · 115200</td><td>Kept for the production fixture even though USB carries the same log.</td></tr>
+      </table>
+      <div class="callout"><b>Pins are the scarce resource, not flash.</b> GPIO 33–37 belong to the octal PSRAM and are not available;
+      19/20 are USB; 0, 3, 45 and 46 are strapping pins. After the panel takes twelve and audio takes four, the expander is not a
+      luxury — it is how the dock exists at all.</div>
+
+      <h3>2.3 Rails</h3>
+      <table>
+        <tr><th style="width:130px">Rail</th><th style="width:130px">Load</th><th>Design consequence</th></tr>
+        <tr><td class="mono">VBAT 3.7 V</td><td>battery</td><td>AXP2101 charges at 1 A and exposes the gauge over I²C; the Power screen reads it, it does not guess.</td></tr>
+        <tr><td class="mono">3V3_SYS</td><td>module + amp</td><td>Budget 1 A minimum: Wi-Fi peaks at 350 mA, the panel backlight at 100 mA, the amplifier on transients at 400 mA.</td></tr>
+        <tr><td class="mono">3V3_PANEL</td><td>panel + touch</td><td>Switchable, so the OS can blank the panel rail while the radio holds a session.</td></tr>
+      </table>
+
+      <h3>2.4 What 8 MB of PSRAM buys</h3>
+      <table>
+        <tr><th style="width:210px">Consumer</th><th style="width:110px">Budget</th><th>Rule it removes</th></tr>
+        <tr><td>Dual frame buffer 320 × 480</td><td class="mono">600 KB</td><td>No more strip rendering: full-frame updates with a second buffer for tearing-free scroll.</td></tr>
+        <tr><td>LVGL object tree</td><td class="mono">≤ 64 KB SRAM</td><td>Two screens can stay resident; navigation no longer has to rebuild everything.</td></tr>
+        <tr><td>Voice ring buffer</td><td class="mono">512 KB</td><td>Push-to-talk with a pre-roll, so the first syllable is never lost.</td></tr>
+        <tr><td>Light-app heap</td><td class="mono">≤ 256 KB</td><td>Declarative apps may now hold a list of a thousand rows.</td></tr>
+        <tr><td>Native app image</td><td class="mono">≤ 2 MB</td><td>Games and canvas apps load from SD without a reboot into another firmware.</td></tr>
+      </table>
+      <div class="callout"><b>Consequence for the store.</b> <span class="mono">min_psram_kb</span> is not a rejection filter on V1 — nothing
+      installable can outgrow 8 MB. It stays in the manifest so that later tiers, and the P4 board, keep the same field.</div>
+
+      <h3>2.5 Density: native 320 × 480, no scale factor</h3>
+      <p>The panel is 320 × 480, and V1 designs on that canvas directly: no logical grid, no 1.333× render step. Every
+      number in this manual is a physical pixel of the ST7796U, so what chapter 06 draws is what the glass shows. A 53 px
+      row is 53 px of glass, and a 43 px hit target is a finger-sized target rather than a scaled promise.</p>
+      <table>
+        <tr><th style="width:190px">Layer</th><th style="width:170px">Value</th><th>Why</th></tr>
+        <tr><td>Design canvas</td><td class="mono">320 × 480</td><td>The unit every spec in this manual is written in.</td></tr>
+        <tr><td>Panel</td><td class="mono">320 × 480</td><td>ST7796U native; the drawing is 1:1 with the glass.</td></tr>
+        <tr><td>Scale factor</td><td class="mono">1.0</td><td>No resampling, no fractional pixel snapping, no edge shimmer.</td></tr>
+        <tr><td>Density set</td><td class="mono">4 columns · row 53</td><td>One set, 30 screens. A five-column variant for data-heavy apps is a V1.1 option, not a second baseline.</td></tr>
+      </table>
+      <p>The palette still traces back to the kit shells this project started from; chapter 05 records that lineage as history,
+      not as a target. V1 has no second shell to stay compatible with.</p>
+
+      <h3>2.6 Layout rules that are not optional</h3>
+      <table>
+        <tr><th style="width:180px">Rule</th><th>Reason</th></tr>
+        <tr><td>15 mm antenna keep-out</td><td>No copper, no traces, no battery under the module antenna. A metal enclosure forces the -1U variant with an external antenna.</td></tr>
+        <tr><td>No copper under the module</td><td>The module's own antenna area is part of the keep-out; ground pour everywhere else is fine.</td></tr>
+        <tr><td>8080 bus routing</td><td>Eight data lines plus WR on one layer, matched to within 5 mm, with a ground return between the bus and the I²S lines.</td></tr>
+        <tr><td>Strapping pins</td><td>0, 3, 45, 46 must not be pulled by anything that fights the boot strap; 46 is input-only.</td></tr>
+        <tr><td>LDO headroom</td><td>1 A minimum on 3V3_SYS, 10 µF + 100 nF at the module, and the amplifier on its own bulk capacitor.</td></tr>
+      </table>
+
+      <h3>2.7 board.json</h3>
+      <pre class="code">{
+  "board": "novum-pivot-v1-s3",
+  "tier": "standard",
+  "chip": "esp32s3",
+  "flash_mb": 16,
+  "psram_mb": 8,
+  "display": { "driver": "st7796", "bus": "i80", "bits": 8, "freq_mhz": 40,
+               "w": 320, "h": 480, "rotation": 0, "backlight": 38 },
+  "touch":   { "driver": "gt911", "bus": "i2c", "addr": "0x5D", "int": 41, "rst": 14 },
+  "audio":   { "codec": "es8311", "i2s": { "bclk": 1, "ws": 2, "dout": 42, "din": 9 } },
+  "storage": { "type": "sd", "bus": "sdio1", "clk": 10, "cmd": 11, "d0": 12 },
+  "power":   { "pmic": "axp2101", "battery_mah": 2000 },
+  "canvas":  { "native": [320, 480], "scale": 1.0 }
+}</pre>
+      <p>This is the only board profile V1 ships. The file exists because the OS reads hardware, never compiles against it —
+      a later board adds a profile, not a branch.</p>
+
+      <h3>2.8 Chip matrix</h3>
+      <table>
+        <tr><th>Chip</th><th>Cores</th><th>PSRAM</th><th>Status</th></tr>
+        <tr><td class="mono">ESP32-S3</td><td>2 × LX7 240 MHz</td><td>8 MB octal</td><td><b>V1 — the only board.</b> Full UI, voice, canvas apps, native slot.</td></tr>
+        <tr><td class="mono">ESP32-P4</td><td>2 × RISC-V 400 MHz</td><td>16 MB+</td><td>Roadmap. 480 × 800 and up, camera, H.264; needs a C6 radio alongside.</td></tr>
+      </table>
+    </section>
+
+    <section id="s03">
+      <div class="eyebrow">03 — Peripheral system</div>
+      <h2>Peripherals are resources, not code</h2>
+      <p class="lead">The same SHT30 is <code>env.temp</code> on a handheld, on a desk instrument, and on a sensor node. Applications address the capability; PAL resolves the wire.</p>
+
+      <h3>3.1 The abstraction</h3>
+      <pre><i>// app side — no addresses, no pins</i>
+<b>const</b> list = <b>await</b> periph.list();          <i>// [{id, name, caps, level}]</i>
+<b>const</b> env  = <b>await</b> periph.open(<b>"env.temp"</b>);
+<b>const</b> r    = <b>await</b> env.read();               <i>// {t: 23.4, rh: 48.2, at}</i>
+
+periph.on(<b>"attach"</b>, p =&gt; toast(<b>"Connected: "</b> + p.name));
+periph.on(<b>"detach"</b>, p =&gt; toast(<b>"Removed: "</b>   + p.name));
+
+<b>await</b> env.close();                              <i>// also forced on app exit</i></pre>
+      <p>All methods return promises. Failures throw a structured error <code>{ code, message, periph }</code> with <code>code</code> in <code>ENOENT / EBUSY / EACCES / EPOWER / EIO</code>.</p>
+
+      <h3>3.2 Three attachment channels</h3>
+      <table>
+        <tr><th style="width:150px">Channel</th><th>Examples</th><th>How it is described</th></tr>
+        <tr><td><b>On-board bus</b></td><td>Soldered screen, touch, codec, PMIC, RTC</td><td>Static entries in <code>board.json</code>, initialised at boot</td></tr>
+        <tr><td><b>Dock / Grove / Qwiic</b></td><td>12-pin Dock, 4-pin Grove, Qwiic I²C</td><td>Enumerated at boot and on hot-plug; <code>attach</code> event</td></tr>
+        <tr><td><b>Wireless</b></td><td>BLE sensors, WiFi devices, IR, 2.4 GHz, LoRa</td><td>Proxied by a system service; the app still sees a logical peripheral</td></tr>
+      </table>
+
+      <h3>3.3 Support matrix (first release target)</h3>
+      <p>Status: <b>●</b> shipping · <b>◐</b> planned · <b>○</b> community. Permission is the capability an app must declare in its manifest.</p>
+      <table>
+        <tr><th>Category</th><th>Representative models</th><th>Bus</th><th>Capability</th><th>Permission</th><th>Status</th></tr>
+        <tr><td>Display</td><td>ST7789 / ST7796 / ILI9341 / GC9A01</td><td>SPI</td><td>135×240 – 480×320 colour panels, round 240×240</td><td class="mono">system</td><td>●</td></tr>
+        <tr><td>Display</td><td>SSD1306 / SSD1315 / GDEY029T94</td><td>I²C · SPI</td><td>128×64 mono OLED, 2.9″ e-paper partial refresh</td><td class="mono">system</td><td>● ◐</td></tr>
+        <tr><td>Touch / input</td><td>FT6236 / GT911 / CST816 / XPT2046</td><td>I²C · SPI</td><td>Capacitive single/multi, resistive, pen</td><td class="mono">system</td><td>●</td></tr>
+        <tr><td>Input</td><td>EC11 encoder, five-way stick, key matrix</td><td>GPIO · ADC</td><td>Unified <code>input.*</code> key events</td><td class="mono">—</td><td>●</td></tr>
+        <tr><td>Audio</td><td>ES8311 / ES8388 / PCM5102 / MAX98357</td><td>I²S</td><td>Playback, record, AEC reference</td><td class="mono">audio</td><td>●</td></tr>
+        <tr><td>Audio</td><td>INMP441, PDM mic</td><td>I²S</td><td>Digital microphone</td><td class="mono">mic</td><td>●</td></tr>
+        <tr><td>Sensors</td><td>SHT30 / BME280 / AHT20</td><td>I²C</td><td>Temperature, humidity, pressure</td><td class="mono">sensor.env</td><td>●</td></tr>
+        <tr><td>Sensors</td><td>MPU6050 / QMI8658 / VL53L0X / MAX30102</td><td>I²C</td><td>Motion, ranging, heart rate / SpO₂</td><td class="mono">sensor.motion</td><td>◐</td></tr>
+        <tr><td>Comms</td><td>RC522 / PN532</td><td>SPI · I²C</td><td>NFC, access control, badge check-in</td><td class="mono">periph.nfc</td><td>◐</td></tr>
+        <tr><td>Comms</td><td>SX1262 / NRF24L01 / 433 MHz</td><td>SPI · GPIO</td><td>LoRa, 2.4 GHz, remote control</td><td class="mono">periph.rf</td><td>◐</td></tr>
+        <tr><td>Comms</td><td>MAX485 / MCP2515 / IR</td><td>UART · SPI</td><td>RS485, CAN, infrared</td><td class="mono">periph.bus</td><td>◐</td></tr>
+        <tr><td>Actuators</td><td>WS2812 / SK6812</td><td>RMT</td><td>Light strips, status indication</td><td class="mono">periph.led</td><td>●</td></tr>
+        <tr><td>Actuators</td><td>SG90, stepper + driver, relay</td><td>PWM · GPIO</td><td>Servo, gimbal, switching</td><td class="mono">periph.actuator</td><td>●</td></tr>
+        <tr><td>Actuators</td><td>Active buzzer, vibration motor</td><td>GPIO · PWM</td><td>Prompt tone, haptics</td><td class="mono">periph.buzzer</td><td>●</td></tr>
+        <tr><td>Storage</td><td>microSD, AT24C32, SPI flash</td><td>SDIO · SPI · I²C</td><td>App repository, config backup</td><td class="mono">storage</td><td>●</td></tr>
+        <tr><td>Identity</td><td>RC522 card, AS608 fingerprint</td><td>SPI · UART</td><td>Identity, attendance</td><td class="mono">periph.id</td><td>◐</td></tr>
+      </table>
+
+      <h3>3.4 Peripheral profile</h3>
+      <pre>{
+  <b>"id"</b>: <b>"env.sht30"</b>,
+  <b>"name"</b>: <b>"SHT30 Temp/Humidity"</b>,
+  <b>"driver"</b>: <b>"sht3x"</b>,
+  <b>"bus"</b>: <b>"i2c"</b>, <b>"addr"</b>: <b>"0x44"</b>,
+  <b>"caps"</b>: [<b>"read.env"</b>, <b>"poll.2hz"</b>],
+  <b>"power"</b>: { <b>"rail"</b>: <b>"3v3"</b>, <b>"ma_peak"</b>: 1.5 },
+  <b>"identity"</b>: { <b>"method"</b>: <b>"id_resistor"</b>, <b>"ohm"</b>: 4700 },
+  <b>"level"</b>: <b>"L3"</b>
+}</pre>
+
+      <h3>3.5 Power budget and permissions</h3>
+      <p>Every open peripheral reserves its rail budget. PAL rejects the open with <code>EPOWER</code> when the 3V3 expansion rail would exceed 500 mA, and points at the current holders. 5V is off by default and only enabled per budget. Permissions are checked on <code>open()</code>, not on <code>list()</code>, so a UI can enumerate devices before asking the user for anything.</p>
+
+      <h3>3.6 Peripheral levels</h3>
+      <table>
+        <tr><th style="width:90px">Level</th><th>Meaning</th><th>Presentation</th></tr>
+        <tr><td><b>L3</b></td><td>Official module, driver in mainline, full API</td><td>“Official” badge in Settings and Store</td></tr>
+        <tr><td><b>L2</b></td><td>Community verified, missing a minor capability</td><td>“Verified”, missing capabilities listed</td></tr>
+        <tr><td><b>L1</b></td><td>Basic read/write, no interrupt, no calibration</td><td>“Basic”, experimental use advised</td></tr>
+        <tr><td><b>L0</b></td><td>Detected only, not usable</td><td>Dimmed, apps cannot open it</td></tr>
+      </table>
+    </section>
+
+    <section id="s04">
+      <div class="eyebrow">04 — Dock bus · post-V1</div>
+      <h2>12 pins that make the ecosystem</h2>
+      <p class="lead">Grove is not enough (one bus, no identity). Qwiic only covers I²C. Pin headers are unsafe for consumers. Novum Pivot defines one low-cost 12-pin bus: power, three buses and identity on a single flat cable.</p>
+
+      <h3>4.1 Pin definition</h3>
+      <table>
+        <tr><th style="width:60px">Pin</th><th style="width:130px">Name</th><th style="width:130px">Direction</th><th>Notes</th></tr>
+        <tr><td class="mono">1</td><td class="mono">3V3</td><td>Output</td><td>Expansion rail, 500 mA limited, PTC + TVS</td></tr>
+        <tr><td class="mono">2</td><td class="mono">5V</td><td>In / Out</td><td>Enabled by the system per budget; off by default</td></tr>
+        <tr><td class="mono">3</td><td class="mono">GND</td><td>—</td><td>Widened contact, mate first, break last</td></tr>
+        <tr><td class="mono">4</td><td class="mono">SDA</td><td>Bidirectional</td><td>I²C data, 4.7 kΩ pull-up on board</td></tr>
+        <tr><td class="mono">5</td><td class="mono">SCL</td><td>Output</td><td>I²C clock, 100 / 400 kHz</td></tr>
+        <tr><td class="mono">6</td><td class="mono">UART_TX</td><td>Output</td><td>To module RX</td></tr>
+        <tr><td class="mono">7</td><td class="mono">UART_RX</td><td>Input</td><td>From module TX</td></tr>
+        <tr><td class="mono">8</td><td class="mono">SPI_CS</td><td>Output</td><td>Chip select, reusable as GPIO</td></tr>
+        <tr><td class="mono">9</td><td class="mono">SPI_SCK</td><td>Output</td><td>Clock, reusable as PWM</td></tr>
+        <tr><td class="mono">10</td><td class="mono">SPI_MOSI</td><td>Output</td><td>Data out</td></tr>
+        <tr><td class="mono">11</td><td class="mono">SPI_MISO</td><td>Input</td><td>Data in</td></tr>
+        <tr><td class="mono">12</td><td class="mono">ID / INT</td><td>Analog in</td><td>ID resistor read at attach, doubles as interrupt line</td></tr>
+      </table>
+
+      <h3>4.2 Identity by resistor</h3>
+      <p>Pin 12 is sampled by an ADC divider at attach. Each module carries a 1% resistor; the resulting code selects the driver before any bus traffic happens. Unknown codes fall back to a generic “GPIO module” descriptor so nothing is ever bricked by a missing driver.</p>
+      <table>
+        <tr><th style="width:150px">Code</th><th>Resistor</th><th>Class</th></tr>
+        <tr><td class="mono">0x01–0x0F</td><td>1 kΩ–4.7 kΩ</td><td>Sensors (I²C)</td></tr>
+        <tr><td class="mono">0x10–0x1F</td><td>5.6 kΩ–10 kΩ</td><td>Actuators (PWM / RMT)</td></tr>
+        <tr><td class="mono">0x20–0x2F</td><td>12 kΩ–22 kΩ</td><td>Comms (SPI / UART)</td></tr>
+        <tr><td class="mono">0x30+</td><td>27 kΩ and above</td><td>Storage and vendor-reserved blocks</td></tr>
+      </table>
+
+      <h3>4.3 Electrical and mechanical</h3>
+      <ul>
+        <li><b>Keying</b>: asymmetric shell, connector can only enter one way; reverse insertion is physically impossible.</li>
+        <li><b>Hot-plug</b>: GND mates first and breaks last; 3V3 is current-limited and soft-started to survive insertion arcs.</li>
+        <li><b>Protection</b>: PTC plus TVS on the rail, series resistor on ID, ESD diodes on every signal.</li>
+        <li><b>Cable</b>: 12-core flat, 0.5 mm pitch, ≤ 300 mm for full-speed SPI.</li>
+      </ul>
+
+      <h3>4.4 Adapters</h3>
+      <table>
+        <tr><th style="width:150px">Adapter</th><th>Behaviour</th></tr>
+        <tr><td>Dock → Grove (4-pin)</td><td>Maps 3V3 / GND / SDA / SCL; enumerated as an I²C module with no ID.</td></tr>
+        <tr><td>Dock → Qwiic</td><td>Same I²C mapping with JST-SH shell; powered from the limited 3V3 rail.</td></tr>
+        <tr><td>Dock splitter</td><td>Four slots in one housing, each with independent ID sampling and 125 mA budget.</td></tr>
+      </table>
+
+      <h3>4.5 Budget worked example</h3>
+      <table>
+        <tr><th>Item</th><th style="width:130px">Rail</th><th style="width:110px">Peak</th><th>Note</th></tr>
+        <tr><td>SHT30</td><td>3V3</td><td class="mono">1.5 mA</td><td>Continuous polling at 2 Hz</td></tr>
+        <tr><td>WS2812 × 8</td><td>5V (switched)</td><td class="mono">480 mA</td><td>All white at full brightness</td></tr>
+        <tr><td>SG90 × 2</td><td>5V external</td><td class="mono">1.4 A</td><td>Must use external supply, rail refuses</td></tr>
+        <tr><td>RC522</td><td>3V3</td><td class="mono">26 mA</td><td>Field on, idle polling</td></tr>
+        <tr><td><b>Total on 3V3</b></td><td>—</td><td class="mono">≈ 28 mA</td><td>Well inside the 500 mA limit</td></tr>
+      </table>
+      <div class="callout"><b>Design intent.</b> A handheld should never brown out because someone plugged in a servo. The rail refuses, the UI explains, and the app receives <code>EPOWER</code> instead of a reset.</div>
+    </section>
+    <section id="s05">
+      <div class="eyebrow">05 — Novum Pivot UI 1.0</div>
+      <h2>The visual language</h2>
+      <p class="lead">A small screen is not a shrunken desktop. Novum Pivot UI is built for 240–480 px wide glass, one thumb, and no patience: everything is either an action, a state, or a number you came to read.</p>
+
+      <h3>5.1 Five principles</h3>
+      <table>
+        <tr><th style="width:180px">Principle</th><th>Applied as</th></tr>
+        <tr><td><b>One decision per screen</b></td><td>Every screen answers a single question. Settings never mixes device state with app configuration.</td></tr>
+        <tr><td><b>Information before decoration</b></td><td>No gradients behind text, no shadows under labels, no illustration that pushes a control off-screen.</td></tr>
+        <tr><td><b>Thumb-reachable</b></td><td>Primary actions sit in the lower 40% of the glass; destructive actions never occupy a thumb rest position.</td></tr>
+        <tr><td><b>State is visible</b></td><td>Every toggle, chip and row shows its state in words or a shape, not only in colour.</td></tr>
+        <tr><td><b>Motion explains, never entertains</b></td><td>120–180 ms transitions on entry and state change; no looping animation, no parallax.</td></tr>
+      </table>
+
+      <h3>5.2 Colour tokens</h3>
+      <p>Twelve tokens cover the whole system. Dark is the default; light is a full remap, not a filter.</p>
+      <div class="sw-grid">
+        <div class="sw"><div class="c" style="background:#3FB6A8"></div><div class="l"><b>Accent</b><span>#3FB6A8</span></div></div>
+        <div class="sw"><div class="c" style="background:#57D6C4"></div><div class="l"><b>Accent hi</b><span>#57D6C4</span></div></div>
+        <div class="sw"><div class="c" style="background:#5B8DEF"></div><div class="l"><b>Info</b><span>#5B8DEF</span></div></div>
+        <div class="sw"><div class="c" style="background:#E0A458"></div><div class="l"><b>Warning</b><span>#E0A458</span></div></div>
+        <div class="sw"><div class="c" style="background:#E06868"></div><div class="l"><b>Danger</b><span>#E06868</span></div></div>
+        <div class="sw"><div class="c" style="background:#4FD08A"></div><div class="l"><b>Success</b><span>#4FD08A</span></div></div>
+        <div class="sw"><div class="c" style="background:#0E1116"></div><div class="l"><b>Canvas · dark</b><span>#0E1116</span></div></div>
+        <div class="sw"><div class="c" style="background:#151C24"></div><div class="l"><b>Panel · dark</b><span>#151C24</span></div></div>
+        <div class="sw"><div class="c" style="background:#1C2632"></div><div class="l"><b>Raised · dark</b><span>#1C2632</span></div></div>
+        <div class="sw"><div class="c" style="background:#263140"></div><div class="l"><b>Hairline · dark</b><span>#263140</span></div></div>
+        <div class="sw"><div class="c" style="background:#F4F6F5"></div><div class="l"><b>Canvas · light</b><span>#F4F6F5</span></div></div>
+        <div class="sw"><div class="c" style="background:#0E8C7E"></div><div class="l"><b>Accent · light</b><span>#0E8C7E</span></div></div>
+      </div>
+      <p>Text on dark: <code>#E6EDF3</code> primary, <code>#9AA7B4</code> secondary, <code>#6B7785</code> tertiary. On light: <code>#14181C</code> / <code>#5A666C</code> / <code>#8A9599</code>. Accent is never used for body text; danger is never used for decoration.</p>
+
+      <h3>5.3 Type scale</h3>
+      <div class="typescale">
+        <div><span class="s">37 / 40</span><span style="font-size:30px;font-weight:650;letter-spacing:-.02em">Dial and hero numbers</span></div>
+        <div><span class="s">25 / 29</span><span style="font-size:22px;font-weight:650">Detail reading, single value</span></div>
+        <div><span class="s">17 / 21</span><span style="font-size:17px;font-weight:600">Screen title, row title</span></div>
+        <div><span class="s">15 / 20</span><span style="font-size:15px">Body copy, dialog text</span></div>
+        <div><span class="s">12 / 17</span><span style="font-size:14px;color:var(--ink2)">Secondary line, hint</span></div>
+        <div><span class="s">11.5 / 16</span><span style="font-size:12.5px;color:var(--ink3)">Label, chip, legend</span></div>
+      </div>
+      <p>One family: the system sans. Numbers use a monospaced tabular cut so dials and counters do not jitter while ticking. Chinese and Latin share the same metrics; no font switching inside a line.</p>
+
+      <h3>5.4 Spacing, radius, iconography</h3>
+      <ul>
+        <li><b>4 pt grid.</b> All spacing is a multiple of 4: 4 / 8 / 12 / 16 / 24. Row height 53 on the 320 × 480 V1 panel, 45 on the smaller 240-wide legacy glass, 61 on 480-wide.</li>
+        <li><b>Radius.</b> 9 for rows and cards, 12 for app tiles, 14 for sheets, 999 for pills.</li>
+        <li><b>Icons.</b> 24 px grid, 1.6 px stroke, round caps, no fills except state dots. Icon plus label; an icon alone is only allowed in the bottom bar.</li>
+        <li><b>Touch.</b> Minimum hit area 43 × 43 on v1, 53 × 53 on 480-wide glass; 11 px dead space between adjacent targets.</li>
+      </ul>
+
+      <h3>5.5 Motion</h3>
+      <table>
+        <tr><th style="width:190px">Transition</th><th style="width:110px">Duration</th><th>Curve</th></tr>
+        <tr><td>Screen push / pop</td><td class="mono">160 ms</td><td>ease-out, 12 px horizontal offset</td></tr>
+        <tr><td>Sheet / dialog</td><td class="mono">180 ms</td><td>ease-out, 8 px rise plus scrim fade</td></tr>
+        <tr><td>Toggle, chip, selection</td><td class="mono">120 ms</td><td>linear colour, 2 px knob travel</td></tr>
+        <tr><td>Toast</td><td class="mono">140 ms in / 160 ms out</td><td>fade with 6 px rise, 1.8 s dwell</td></tr>
+      </table>
+      <p>No animation runs while the display is refreshing a full frame; on C3 the motion is reduced to a cross-fade.</p>
+
+      <h3>5.6 Breakpoints and safe areas</h3>
+      <table>
+        <tr><th style="width:150px">Breakpoint</th><th>Typical glass</th><th>Grid</th><th>Layout change</th></tr>
+        <tr><td class="mono">MD 320×480</td><td><b>V1 · 3.5″ panel</b></td><td>4 col</td><td>4 icon columns, row 53, status bar 26, nav 45, dock 51</td></tr>
+        <tr><td class="mono">XS 240×320</td><td>Legacy 2.8″ glass (history)</td><td>4 col</td><td>3 icon columns, row 40, status bar 20, nav 34, dock 38</td></tr>
+        <tr><td class="mono">SM 480×480</td><td>Round / square 4″</td><td>6 col</td><td>5 icon columns, 24 px arc-safe margin</td></tr>
+        <tr><td class="mono">LG 480×800</td><td>4″–5″ / P4</td><td>8 col</td><td>Settings become two columns, side nav pinned</td></tr>
+      </table>
+      <p>Safe areas on v1: <b>26 px</b> status bar, <b>45 px</b> navigation bar, <b>51 px</b> dock, <b>11 px</b> side margin. On round glass every interactive element must sit inside the inscribed circle.</p>
+
+      <h3>5.7 Themes and accessibility</h3>
+      <table>
+        <tr><th style="width:150px">Theme</th><th>Use</th><th>Notes</th></tr>
+        <tr><td><b>Dark</b> (default)</td><td>Night reading, console, instrument</td><td>Canvas #0E1116, contrast ≥ 7:1</td></tr>
+        <tr><td><b>Light</b></td><td>Daylight, office, print-like</td><td>Canvas #F4F6F5, panel #FFFFFF, hairline #D8DFE2</td></tr>
+        <tr><td><b>High light</b></td><td>Outdoor</td><td>No translucency, heavier weight, accent deepened to #0E8C7E</td></tr>
+      </table>
+      <ul>
+        <li><b>Three equivalent inputs</b>: touch, pen, keys plus stick. Every function must be reachable by keys alone, with a 2 px focus ring.</li>
+        <li><b>Pen</b>: full down / move / up events, no scroll hijack inside a writing area, hover dot where supported.</li>
+        <li><b>Text size</b>: 100 / 115 / 130 %, reflowed per breakpoint, never clipped.</li>
+        <li><b>Colour is never the only signal</b>: state also carries an icon or a word.</li>
+        <li><b>Sound and haptics</b>: success one short, failure two short, warning three short.</li>
+      </ul>
+    </section>
+
+    <section id="s06">
+      <div class="eyebrow">06 — Screen library</div>
+      <h2>30 screens, one language</h2>
+      <p class="lead">Every screen below is drawn at the panel's <b>native 320 × 480</b> in both themes, with live state. No logical grid, no scale factor: one pixel in the drawing is one pixel on the ST7796U, so the drawing is the specification and the build step at once. Click inside the device to walk the prototype: tiles open apps, rows open the next level, switches flip, dialogs commit.</p>
+
+      <div class="gal-tools">
+        <div class="seg" id="segTheme"><button class="on" data-theme="dark">Dark</button><button data-theme="light">Light</button></div>
+        <div class="seg" id="segMode"><button class="on" data-mode="single">Single</button><button data-mode="grid">Overview</button></div>
+        <button class="btnline" id="btnPrev">← Prev</button>
+        <button class="btnline" id="btnNext">Next →</button>
+        <span class="count" id="scount">30 screens</span>
+      </div>
+
+      <div class="gal" id="gal">
+        <div class="devwrap" id="devwrap">
+          <div class="devbar"><span class="dot"></span>V1 · 320×480 native<span class="sp">UI 1.1</span></div>
+          <div class="device"><div class="box"><div class="screen" id="screen"></div></div></div>
+        </div>
+        <div class="spec" id="spec"></div>
+      </div>
+
+      <div class="gv" id="gv"></div>
+    </section>
+    <section id="s07">
+      <div class="eyebrow">07 — Applications</div>
+      <h2>Three tracks, one store</h2>
+      <p class="lead">A single format cannot serve both a 14 KB timer and a 60 fps game on a board with 520 KB of SRAM and
+      4 MB of flash. V1 therefore defines three application tracks: <b>light</b> (declarative, always installable),
+      <b>native</b> (a whole firmware image in a slot), and <b>cloud</b> (the phone renders, the board reports).
+      The track is a field in the manifest, not a convention.</p>
+
+      <h3>7.1 Track L · light app — <span class="mono">.pva</span></h3>
+      <p>A light app is a JSON document: a screen tree, data bindings, event handlers and a permission list. The resident
+      runtime renders it with the LVGL components from chapter 06, so every light app inherits the system look without
+      shipping a single pixel of its own.</p>
+      <pre>{
+  <b>"id"</b>: "com.novumpivot.envpanel",
+  <b>"track"</b>: "light",
+  <b>"version"</b>: "0.9.2",
+  <b>"screens"</b>: [ { "title": "Environment", "rows": [ <i>…</i> ] } ],
+  <b>"needs"</b>: [ { "cap": "sensor.temp", "id": "sht30" } ],
+  <b>"limits"</b>: { "heap_kb": 48, "fps": 0 }
+}</pre>
+      <ul>
+        <li><b>Size.</b> 2–30 KB; install is a file copy, well under a second.</li>
+        <li><b>Never per-frame.</b> Handlers run on events only; animation is declarative (fade, slide) and executed by the runtime.</li>
+        <li><b>Capabilities, not drivers.</b> <span class="mono">cap</span> strings resolve through PAL; the app never sees an address or a pin.</li>
+        <li><b>Reviewable.</b> The package is plain text, so the store can diff it, and a model can generate it safely.</li>
+      </ul>
+
+      <h3>7.2 Track N · native app — <span class="mono">.bin</span></h3>
+      <p>A native app is a complete application image flashed into a slot and launched by the loader. It owns the CPU,
+      the screen and every driver while it runs, which is exactly what a game or a codec needs — and exactly why it cannot
+      share the device with anything else.</p>
+      <table>
+        <tr><th style="width:150px">Property</th><th>V1 behaviour</th></tr>
+        <tr><td>Install</td><td>Copy to <span class="mono">/apps/*.bin</span> on SD, or push over the local web page; the loader writes the slot and reboots.</td></tr>
+        <tr><td>Concurrency</td><td>One native app at a time. Switching is a reboot, not a task switch.</td></tr>
+        <tr><td>Slots</td><td>One 1.5 MB slot in the default partition table; two 1.2 MB slots with a custom table.</td></tr>
+        <tr><td>Permissions</td><td>None enforced — the image can touch hardware directly. The store compensates with review and a signed publisher key.</td></tr>
+        <tr><td>Data</td><td>Keeps its state on SD; the OS volume is untouched unless it asks for it.</td></tr>
+      </table>
+      <div class="callout"><b>This is the industry default, not a shortcut.</b> M5Stack's Cardputer ADV runs exactly this model — a
+      <span class="mono">.bin</span> in <span class="mono">/apps</span> on SD, written to flash by a launcher, one app resident — and
+      FoloToy's AI Passport installs a whole firmware per play mode, several slots at best. Novum Pivot adds track L so that the
+      majority of small utilities never pay that price.</div>
+
+      <h3>7.3 Track C · cloud app — <span class="mono">.link</span></h3>
+      <p>Some surfaces do not belong on a 2.8″ panel: maps, long documents, camera previews, generated images. A cloud app
+      ships a 1 KB manifest; the board renders one status row and a QR code, and the interface lives in the phone browser.</p>
+
+      <h3>7.4 Choosing a track</h3>
+      <table>
+        <tr><th style="width:230px">If the app…</th><th style="width:64px">Track</th><th>Why</th></tr>
+        <tr><td>shows lists, forms, readings, settings</td><td class="mono">L</td><td>Fits in 64 KB, installs instantly, reviewable as text.</td></tr>
+        <tr><td>animates every frame, plays audio, drives a game loop</td><td class="mono">N</td><td>Needs the whole machine; accepts the reboot cost.</td></tr>
+        <tr><td>needs a large canvas or a keyboard</td><td class="mono">C</td><td>The phone already has both.</td></tr>
+        <tr><td>needs on-device inference</td><td>—</td><td>Not available on v1 hardware: route it to the AI gateway or track C.</td></tr>
+      </table>
+
+      <h3>7.5 Lifecycle and sandbox</h3>
+      <ol>
+        <li><b>Install</b> — signature check, manifest parse, size and <span class="mono">min_psram_kb</span> check against the board profile.</li>
+        <li><b>Launch</b> — for L, allocate a 64 KB arena and bind capabilities; for N, hand over to the slot image.</li>
+        <li><b>Run</b> — one foreground app; daemons keep clock, network and peripheral polling alive.</li>
+        <li><b>Exit</b> — arena freed, capabilities released, any module it held returns to the pool.</li>
+        <li><b>Uninstall</b> — package and private data removed; shared files are never touched silently.</li>
+      </ol>
+    </section>
+
+    <section id="s08">
+      <div class="eyebrow">08 — Store and open source</div>
+      <h2>Publishing without a build server</h2>
+      <p class="lead">The store is a static index plus signed packages. A developer uploads a <code>.app</code>, states the boards it supports, and the device resolves compatibility locally.</p>
+
+      <h3>8.1 Review checklist</h3>
+      <table>
+        <tr><th style="width:190px">Gate</th><th>What is checked</th></tr>
+        <tr><td><b>Manifest</b></td><td>ID uniqueness, API version, declared permissions match actual calls.</td></tr>
+        <tr><td><b>Signature</b></td><td>SHA-256 matches, publisher key optional but required for “verified” badge.</td></tr>
+        <tr><td><b>Size</b></td><td>≤ 8 MB package, assets compressed, no unused fonts.</td></tr>
+        <tr><td><b>Behaviour</b></td><td>Launch and exit cleanly on the two lowest supported boards; no wake-lock abuse.</td></tr>
+        <tr><td><b>Content</b></td><td>Licence declared; assets are original, CC0 or properly attributed.</td></tr>
+      </table>
+
+      <h3>8.2 Licence and levels</h3>
+      <p>System code is MIT. Apps may be closed, but anything derived from a sample must stay open. Store badges follow the same L0–L3 scale used for boards and peripherals, so a user learns one vocabulary for everything.</p>
+
+      <h3>8.3 Installing without a network</h3>
+      <p>Any <code>.app</code> can be copied to <code>/sd/apps</code> from a PC. The Launcher indexes the folder on mount; the Store is a convenience, not a dependency. This is what makes the platform usable in classrooms and factories.</p>
+    </section>
+
+    <section id="s09">
+      <div class="eyebrow">09 — AI gateway</div>
+      <h2>One API, several models</h2>
+      <p class="lead">The gateway normalises Doubao and Qwen behind one call shape, keeps prompts in a versioned template file, and degrades to an on-device rule engine when the network is gone. On v1 hardware every model call is remote — the ESP32 has no PSRAM, so there is no local inference tier; the rule engine handles the offline case.</p>
+
+      <h3>9.1 Call shape</h3>
+      <pre><b>const</b> a = <b>await</b> ai.ask({
+  <b>prompt</b>: <b>"prompt.summarise.v2"</b>,      <i>// template id, not raw text</i>
+  <b>vars</b>:   { <b>text</b>: transcript, <b>lang</b>: <b>"en"</b> },
+  <b>stream</b>: true,
+  <b>onToken</b>: t =&gt; ui.append(t)
+});
+<i>// → { text, usage, model, cached }</i></pre>
+
+      <h3>9.2 Templates and limits</h3>
+      <ul>
+        <li>Templates are plain JSON with slots; the system ships ten, apps may add their own under a namespace.</li>
+        <li>Request budget per app per day is declared in the manifest; the gateway enforces it and reports usage in Settings.</li>
+        <li>Audio goes through <code>ai.transcribe()</code> with 16 kHz mono, 30 s chunks, and on-device VAD to avoid uploading silence.</li>
+        <li>Nothing is sent while the “offline” switch is on; the UI must show that state before the first token.</li>
+      </ul>
+
+      <h3>9.3 Generating an app by asking</h3>
+      <p>The gateway can emit a complete <code>.app</code> skeleton from a sentence. The generated package must pass the same manifest and permission checks as a human submission; the user sees the permission list before install, never after.</p>
+      <div class="callout"><b>Guardrail.</b> Model output is treated as untrusted input: no auto-granted permissions, no background network, and a visible “generated” badge on the package.</div>
+    </section>
+
+    <section id="s10">
+      <div class="eyebrow">10 — Roadmap</div>
+      <h2>What ships, in what order</h2>
+      <table>
+        <tr><th style="width:80px">Mile</th><th style="width:150px">Scope</th><th>Exit criteria</th></tr>
+        <tr><td class="mono">M1</td><td>Kernel, LVGL shell, Launcher on V1</td><td>Boots to Launcher in 1.5 s; 30 screens render in both themes on the V1 panel</td></tr>
+        <tr><td class="mono">M2</td><td>Services, app sandbox, Notes and Files</td><td>Install, launch, exit and uninstall an app from SD without reboot</td></tr>
+        <tr><td class="mono">M3</td><td>PAL over I²C / SPI headers, first three modules</td><td>SHT30, WS2812 and RC522 enumerate by address with correct capability strings</td></tr>
+        <tr><td class="mono">M4</td><td>Store, signing, permissions</td><td>Signed package installs, denied permission is explained, not silently ignored</td></tr>
+        <tr><td class="mono">M5</td><td>AI gateway, voice over an I²S mic module</td><td>Push-to-talk answered in under 3 s on Wi-Fi, using the on-board mics; offline state shown</td></tr>
+        <tr><td class="mono">M6</td><td>P4 board with a C6 radio</td><td>480 × 800 and larger, camera, H.264; a second screen set at that density</td></tr>
+      </table>
+
+      <h3>10.1 Version log</h3>
+      <table>
+        <tr><th style="width:110px">Version</th><th>Change</th></tr>
+        <tr><td class="mono">V0.1</td><td>Whitepaper: positioning, architecture, chip comparison, textual UI rules.</td></tr>
+        <tr><td class="mono">V0.2</td><td>Hardware reference designs, PAL, Dock bus, UI 1.0, six screens.</td></tr>
+        <tr><td class="mono">V1.0</td><td>Whitepaper and interface specification merged, 22-screen library, English-only edition.</td></tr>
+        <tr><td class="mono">V1.1</td><td>Redesigned around the N-28 board: 240 × 320 baseline, three application tracks, hardware chapter rewritten from the schematic.</td></tr>
+        <tr><td class="mono">V1.2</td><td>Bilingual edition: English and Chinese, switchable in the page. Every chapter and every screen name exists in both languages.</td></tr>
+        <tr><td class="mono">V1.4</td><td>Single hardware baseline: the board is now simply <b>V1</b> — ESP32-S3-WROOM-1-N16R8 + 3.5″ 320 × 480, with no second tier and no optional panel. Chapter 11 rewritten as one bring-up order plus five first-power-up risks.</td></tr>
+        <tr><td class="mono">V1.5</td><td>All interface specs moved to the panel's <b>native 320 × 480</b>: the 240 × 320 logical grid and its 1.333× render step are gone, every screen re-measured (row 53, status bar 26, nav 45, dock 51, 11 px margin, 43 px minimum target), type scale up to 37 / 25 / 17 / 15 / 12 / 11.5, and <code>board.json</code> now declares <code>canvas: native [320, 480]</code>.</td></tr>
+        <tr><td class="mono">V1.6</td><td>Identity updated to the <b>N + P</b> mark on the cover and in the rail; the mark is carried as a transparent PNG so it sits on the paper without a plate.</td></tr>
+        <tr><td class="mono">V1.7</td><td>Product renamed to <b>Novum Pivot OS</b> end to end — title, cover, rail, footer, screen copy, board id <code>novum-pivot-v1-s3</code> and app id namespace. The previous name carried trademark exposure.</td></tr>
+        <tr><td class="mono">V1.9</td><td>Eight everyday apps added to the library — <b>Weather, Clock, Notes, Music, Calendar, Tasks, Recorder, Timer</b> — each drawn at native 320 × 480 with its own spec card. Library is now 30 screens.</td></tr>
+        <tr><td class="mono">V1.9</td><td>Visual system rebuilt: editorial type scale, hairline dividers, soft-shadow cards, a staged device frame, chapter ghost numerals, reading progress and a full mobile layout. Chinese captions in the overview grid are now translated with the rest of the page.</td></tr>
+        <tr><td class="mono">V1.3</td><td>Board specified: ESP32-S3-WROOM-1-N16R8 + 3.5″ 320 × 480 IPS on an 8-bit 8080 bus, full pin map, 8 MB PSRAM budget, antenna rules, <code>board.json</code>. The logical grid stays 240 × 320 at 1.333×.</td></tr>
+      </table>
+
+      <h3>10.2 Open questions</h3>
+      <ul>
+        <li>Dock slot count on the smallest badge: one slot may be enough, and it changes the shell.</li>
+        <li>Whether the store should cache package metadata on SD for offline browsing.</li>
+        <li>P4 companion radio: C6 over SDIO versus a fixed module on the same PCB.</li>
+        <li>Pen pressure: only relevant if the 3.5″ panel is upgraded to an active-pen digitizer.</li>
+      </ul>
+
+    </section>
+
+    <section id="s11">
+      <div class="eyebrow">11 — Bring-up</div>
+      <h2>From schematic to first boot</h2>
+      <p class="lead">Chapter 02 defines the board; this chapter is how the OS actually lands on it — five ordered steps, each with
+      a check you can fail, then the five things that go wrong on a first power-up of this specific design. There is one board and
+      one order; nothing here branches by tier.</p>
+
+      <h3>11.1 Bring-up order</h3>
+      <table>
+        <tr><th style="width:70px">Step</th><th style="width:170px">Proves</th><th>Done when</th></tr>
+        <tr><td class="mono">L0</td><td>Toolchain and USB</td><td>The ESP32-S3 target builds; native USB on 19/20 enumerates as a CDC port and prints the boot banner at 115200. UART0 on 43/44 stays available for the production fixture.</td></tr>
+        <tr><td class="mono">L1</td><td>Panel</td><td>ST7796U on the 8-bit 8080 bus at 40 MHz lights 320 × 480. First a full-frame colour bar with double buffering on, then a 60 Hz scroll with no tearing.</td></tr>
+        <tr><td class="mono">L2</td><td>Touch</td><td>GT911 answers on <span class="mono">0x5D</span> at 400 kHz; five-point reporting; a tap maps to the pixel the colour bar drew, within 2 px at the panel edge.</td></tr>
+        <tr><td class="mono">L3</td><td>Shell</td><td>The 30 screens are authored at native 320 × 480; hit areas land at 43 physical pixels; both themes stay legible in daylight.</td></tr>
+        <tr><td class="mono">L4</td><td>PAL, audio, store</td><td>SHT30 enumerates on I²C with a capability string; ES8311 records 3 s at 16 kHz and plays it back with no ring-buffer underrun; a light app installs from SD and launches in under a second.</td></tr>
+      </table>
+
+      <h3>11.2 Five things that break on the first power-up</h3>
+      <ul>
+        <li><b>Shared reset.</b> Panel and touch reset together on GPIO14, so every display reset also resets touch — and GT911 needs
+        about 120 ms after reset before its address answers. Re-init touch after the delay, not before it.</li>
+        <li><b>8080 timing.</b> At 40 MHz the WR low pulse is 12.5 ns. A long ribbon or a missing ground return shows up first as a
+        shifted first column, not as garbage — check the bus before blaming the driver.</li>
+        <li><b>PSRAM contention.</b> LCD_CAM DMA and the octal PSRAM cache share one bus. Starve it and the symptom is a dropped frame,
+        not a crash; fix the flush budget before tuning the UI.</li>
+        <li><b>Codec clock.</b> ES8311 must be the I²S slave. Left as master, the audio MCLK and the panel's SPI timing fight over the
+        same PLL and the display starts tearing when audio starts.</li>
+        <li><b>Gauge calibration.</b> AXP2101 leaves the factory uncalibrated. The first battery percentage will be wrong until a full
+        charge–discharge cycle is written into the fuel-gauge registers — show a voltage-derived estimate, not a lie with a % sign.</li>
+      </ul>
+
+      <h3>11.3 What V1 deliberately does not do</h3>
+      <ul>
+        <li>No Dock bus (chapter 04) — V1 exposes 2 × 5-pin headers and I²C pads instead.</li>
+        <li>No camera, no second display, no on-device inference; the P4 tier owns those.</li>
+        <li>No multitasking between native apps; one slot, one reboot per switch.</li>
+        <li>No five-column density set yet — V1 fixes 4 columns at 320 × 480; a denser set for data-heavy apps lands in V1.1.</li>
+      </ul>
+
+      <div class="footer">
+        Novum Pivot OS Design Manual · V1.9 · 2026-12-23. Rendered as a single self-contained page, bilingual EN / 中文.
+        One hardware baseline: ESP32-S3-WROOM-1-N16R8, ST7796U 3.5″ 320 × 480, GT911. The screen library is drawn on a
+        native 320 × 480; chapter 04 remains a post-V1 design.
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+/* ===================== helpers ===================== */
+const ic=(n,s=16)=>{const q=Math.round(s*4/3*2)/2;return `<svg style="width:${q}px;height:${q}px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round"><use href="#i-${n}"></use></svg>`};
+const bar=()=>`<div class="bar"><b>09:41</b><div class="sp">${ic('wifi',12)}<i class="bt"></i><span>82%</span></div></div>`;
+const nav=(t,{back=true,right=''}={})=>`<div class="nav">${back?`<span class="bk" data-back="1">${ic('back',14)}</span>`:''}<span class="ttl">${t}</span>${right?`<span class="rt">${right}</span>`:''}</div>`;
+const tab=()=>`<div class="dock">${ic('home',18)}${ic('search',18)}${ic('mic',18)}${ic('file',18)}</div>`;
+const row=(icon,t,sub,right='',{go='',chev=false,toggle=false,cls='',flat=false}={})=>`
+<div class="row ${flat?'flat':''}" ${go?`data-go="${go}"`:''}>
+  <span class="lic">${ic(icon,14)}</span>
+  <div class="t"><b>${t}</b>${sub?`<span>${sub}</span>`:''}</div>
+  ${right?`<span class="chip ${cls}">${right}</span>`:''}
+  ${toggle?`<i class="toggle ${cls}" data-toggle="1"></i>`:''}
+  ${chev?`<span class="chev">${ic('chev',13)}</span>`:''}
+</div>`;
+
+/* ===================== chapters ===================== */
+const CH=[
+  ['00','Overview','s00'],['01','Architecture','s01'],['02','Hardware · V1','s02'],
+  ['03','Peripheral system','s03'],['04','Dock bus (post-V1)','s04'],['05','Novum Pivot UI 1.0','s05'],
+  ['06','Screen library','s06'],['07','App formats','s07'],['08','Store & open source','s08'],
+  ['09','AI gateway','s09'],['10','Roadmap','s10'],['11','Bring-up','s11']
+];
+
+/* ===================== screen order ===================== */
+const ORDER=[
+  ['System',[['lock','Lock screen'],['home','Launcher'],['control','Control center'],['notif','Notifications'],['recents','Recent apps']]],
+  ['Device',[['settings','Settings'],['display','Display & theme'],['wifi','Network'],['wifiPass','WiFi password'],
+             ['periph','Peripherals'],['periphDetail','Peripheral detail'],['power','Battery & power'],['about','About device']]],
+  ['Apps',[['store','Store'],['storeDetail','App detail'],['install','Installing'],['files','Files'],['calc','Calculator'],['ai','AI assistant'],
+           ['weather','Weather'],['clock','Clock'],['notes','Notes'],['music','Music'],['calendar','Calendar'],['tasks','Tasks'],['recorder','Recorder'],['timer','Timer']]],
+  ['States',[['perm','Permission sheet'],['confirm','Destructive confirm'],['empty','Empty / error']]]
+];
+
+/* ===================== screens ===================== */
+const screens={};
+
+screens.lock=()=>`
+${bar()}
+<div class="body" style="justify-content:center;gap:10.5px;padding:13.5px">
+  <div style="text-align:center">
+    <div style="font-family:var(--mono);font-size:12px;letter-spacing:.16em;color:var(--t3)">WED · 23 DEC</div>
+    <div style="font-family:var(--mono);font-size:53.5px;font-weight:600;letter-spacing:-2px;line-height:1.15">09:41</div>
+    <div style="display:flex;gap:6.5px;justify-content:center;margin-top:2px"><span class="chip">Novum Pivot-5G</span><span class="chip">USB 5.0 V</span></div>
+  </div>
+  ${row('note','Notes','3 new items synced','',{flat:true})}
+  ${row('chip','SHT30 · 23.4 °C','on I²C header 1','48%',{flat:true})}
+  <div style="text-align:center;font-size:12px;color:var(--t3);margin-top:2px">Swipe up · hold BOOT for voice</div>
+</div>`;
+
+screens.home=()=>`
+${bar()}
+<div class="body">
+  <div class="grid4">
+    ${[['note','Notes',''],['calc','Calc',''],['music','Music',''],['game','Games',''],
+       ['sun','Weather',''],['folder','Files',''],['chip','Devices','hl'],['cam','Camera',''],
+       ['clock','Clock',''],['set','Settings',''],['store','Store',''],['ai','AI','']]
+      .map(([i,n,c])=>`<div class="app ${c}"><i>${ic(i,17)}</i><span>${n}</span></div>`).join('')}
+  </div>
+  <div class="wdg"><span>${ic('sun',15)}</span><div class="w1"><b>Wed · 23 Dec</b><span>12° cloudy · 2 modules</span></div><span class="chev">${ic('chev',12)}</span></div>
+  <div class="pdots"><i class="on"></i><i></i></div>
+</div>
+${tab()}`;
+
+screens.control=()=>`
+${bar()}
+${nav('Control center',{back:false,right:'2 devices'})}
+<div class="body" style="gap:8px">
+  <div class="row" style="min-height:0;padding:6.5px 9.5px"><span class="lic">${ic('sun',12)}</span><div class="sld" style="--w:62%"></div><span class="v">62%</span></div>
+  <div class="row" style="min-height:0;padding:6.5px 9.5px"><span class="lic">${ic('vol',12)}</span><div class="sld" style="--w:40%"></div><span class="v">40%</span></div>
+  <div class="qt">
+    <div class="on">${ic('wifi',15)}</div><div class="on">${ic('bt',15)}</div><div>${ic('mic',15)}</div><div>${ic('lock',15)}</div>
+  </div>
+  <div class="sect">Modules</div>
+  ${row('chip','SHT30 sensor','I²C 1 · 0x44 · 1.4 mA','Linked',{go:'periph',cls:'ok'})}
+  ${row('chip','WS2812 ×8','I²C 2 · 12 mA','Idle',{go:'periph'})}
+</div>
+${tab()}`;
+
+screens.notif=()=>`
+${bar()}
+${nav('Notifications',{back:false,right:'Clear'})}
+<div class="body">
+  <div class="sect">Today</div>
+  ${row('chip','SHT30 connected','Official module · 23.4 °C','09:38',{go:'periph',flat:true})}
+  ${row('store','Store','3 updates available','09:20',{go:'store',flat:true})}
+  ${row('batt','Power','Running on USB-C, 0.42 A','08:12',{go:'power',flat:true})}
+</div>
+${tab()}`;
+
+screens.recents=()=>`
+${bar()}
+${nav('Recent apps',{back:false,right:'Clear'})}
+<div class="body">
+  <div class="row" style="align-items:flex-start;padding:10.5px">
+    <span class="lic">${ic('calc',14)}</span>
+    <div class="t"><b>Calculator</b><span>Foreground · 12 KB heap</span></div>
+  </div>
+  <div class="sect">System</div>
+  <div class="kv"><span>Free internal SRAM</span><b>168 KB</b></div>
+  <div class="kv"><span>PSRAM</span><b>none on this board</b></div>
+  <div class="kv"><span>Flash used</span><b>2.1 / 4.0 MB</b></div>
+</div>
+${tab()}`;
+
+screens.settings=()=>`
+${bar()}
+${nav('Settings',{right:'V1'})}
+<div class="body" style="gap:5.5px">
+  ${row('sun','Display & theme','Dark · standard size','',{go:'display',chev:true})}
+  ${row('wifi','Network','Wi-Fi connected','',{go:'wifi',chev:true})}
+  ${row('chip','Peripherals','2 modules · 4.6 mA','',{go:'periph',chev:true})}
+  ${row('folder','Storage','2.1 / 4.0 MB · SD ready','',{go:'files',chev:true})}
+  ${row('set','About device','V1 · ESP32-S3 · 3.5″','',{go:'about',chev:true})}
+</div>
+${tab()}`;
+
+screens.display=()=>`
+${bar()}
+${nav('Display & theme')}
+<div class="body" style="gap:6.5px">
+  <div class="sect">Theme</div>
+  <div class="segr"><span class="on" data-theme="dark">Dark</span><span data-theme="light">Light</span></div>
+  <div class="sect">Text size</div>
+  <div class="segr"><span class="on">Standard</span><span>Large</span></div>
+  <div class="row" style="min-height:0;padding:6.5px 9.5px"><span class="lic">${ic('sun',12)}</span><div class="sld" style="--w:62%"></div><span class="v">62%</span></div>
+  ${row('clock','Screen timeout','After 30 seconds','',{chev:true})}
+  <div class="callout">320 × 480: 4 icon columns, rows 53 px, 11 px side margin.</div>
+</div>
+${tab()}`;
+
+screens.wifi=()=>`
+${bar()}
+${nav('Network')}
+<div class="body" style="gap:6.5px">
+  ${row('wifi','Wi-Fi','Novum Pivot-5G','',{toggle:true,cls:'on'})}
+  <div class="sect">Connected</div>
+  ${row('wifi','Novum Pivot-5G','192.168.1.42 · -48 dBm','Linked',{go:'wifiPass',cls:'ok'})}
+  <div class="sect">Available</div>
+  ${row('wifi','Novum Pivot-2.4G','Open network','',{go:'wifiPass'})}
+  ${row('wifi','Office-Guest','Captive portal','',{go:'wifiPass'})}
+</div>
+${tab()}`;
+
+screens.wifiPass=()=>`
+${bar()}
+${nav('Novum Pivot-5G')}
+<div class="body" style="gap:9.5px">
+  <div style="text-align:center;color:var(--t2);font-size:12.5px">Enter network password</div>
+  <div class="pw"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></div>
+  <div class="btn" data-toast="Novum Pivot-5G connected">Connect</div>
+  <div style="font-size:11.5px;color:var(--t3);text-align:center">${ic('lock',10)} Stored on device, never uploaded</div>
+</div>
+<div class="kbd">
+  <div class="krow"><span class="key">1</span><span class="key">2</span><span class="key">3</span><span class="key">4</span><span class="key">5</span><span class="key">6</span><span class="key">7</span><span class="key">8</span><span class="key">9</span><span class="key">0</span></div>
+  <div class="krow"><span class="key">q</span><span class="key">w</span><span class="key">e</span><span class="key">r</span><span class="key">t</span><span class="key">y</span><span class="key">u</span><span class="key">i</span><span class="key">o</span><span class="key">p</span></div>
+  <div class="krow"><span class="key">a</span><span class="key">s</span><span class="key">d</span><span class="key">f</span><span class="key">g</span><span class="key">h</span><span class="key">j</span><span class="key">k</span><span class="key">l</span></div>
+  <div class="krow"><span class="key wide">⇧</span><span class="key">z</span><span class="key">x</span><span class="key">c</span><span class="key">v</span><span class="key">b</span><span class="key">n</span><span class="key">m</span><span class="key wide">⌫</span></div>
+  <div class="krow"><span class="key wide">123</span><span class="key space">space</span><span class="key wide">Done</span></div>
+</div>`;
+
+screens.periph=()=>`
+${bar()}
+${nav('Peripherals',{right:'3'})}
+<div class="body" style="gap:6.5px">
+  ${row('chip','SHT30 sensor','I²C 1 · 0x44 · L3','OK',{go:'periphDetail',chev:true,cls:'ok'})}
+  ${row('chip','WS2812 ×8','SPI · RMT · L3','OK',{go:'periphDetail',chev:true,cls:'ok'})}
+  ${row('chip','RC522 reader','SPI · L2','Not calibrated',{go:'periphDetail',chev:true})}
+  <div class="sect">Rail 3V3 · 24 / 500 mA</div>
+  <div class="sld" style="--w:8%"></div>
+  <div class="btn sec" data-toast="Scanning I²C and SPI headers…">${ic('plus',12)} Scan headers</div>
+</div>
+${tab()}`;
+
+screens.periphDetail=()=>`
+${bar()}
+${nav('SHT30 sensor',{right:'L3'})}
+<div class="body" style="gap:6.5px">
+  <div class="row" style="align-items:flex-start;padding:9.5px">
+    <span class="lic">${ic('chip',13)}</span>
+    <div class="t"><b>Temperature / humidity</b><span>Sensirion SHT30 · official</span></div>
+  </div>
+  <div class="row" style="padding:9.5px">
+    <div style="flex:1;text-align:center"><div style="font-family:var(--mono);font-size:25.5px;font-weight:700">23.4<span style="font-size:12px;color:var(--t2)">°C</span></div><div style="font-size:11.5px;color:var(--t3)">Temp</div></div>
+    <div style="width:1px;background:var(--ln);align-self:stretch"></div>
+    <div style="flex:1;text-align:center"><div style="font-family:var(--mono);font-size:25.5px;font-weight:700">48<span style="font-size:12px;color:var(--t2)">%RH</span></div><div style="font-size:11.5px;color:var(--t3)">Humidity</div></div>
+  </div>
+  <div class="kv"><span>Bus / address</span><b>I²C · 0x44</b></div>
+  <div class="kv"><span>Power</span><b>3V3 · 1.5 mA</b></div>
+  <div style="display:flex;gap:8px;margin-top:auto">
+    <div class="btn sec" style="flex:1;height:42.5px" data-toast="Recalibrated, offset ≤ 0.2 °C">Recalibrate</div>
+    <div class="btn danger" style="flex:1;height:42.5px" data-go="confirm">Remove</div>
+  </div>
+</div>
+${tab()}`;
+
+screens.power=()=>`
+${bar()}
+${nav('Power')}
+<div class="body" style="gap:6.5px">
+  ${row('batt','USB-C 5 V','42% of 500 mA · no battery fitted','0.42 A',{flat:true})}
+  <div class="kv"><span>3V3 module rail</span><b>4.18 V</b></div>
+  <div class="kv"><span>TFT rail</span><b>on · backlight 62%</b></div>
+  <div class="kv"><span>Deep sleep</span><b>panel off, radio on</b></div>
+  ${row('sun','Dim when idle','After 30 s, backlight to 20%','',{toggle:true,cls:'on'})}
+  ${row('clock','Sleep at night','22:00 – 07:00','',{toggle:true})}
+</div>
+${tab()}`;
+
+screens.about=()=>`
+${bar()}
+${nav('About device')}
+<div class="body" style="gap:5.5px">
+  <div style="text-align:center;padding:2px 0 5.5px">
+    <div style="width:56px;height:56px;border-radius:16px;margin:0 auto 6.5px;background:linear-gradient(135deg,#3FB6A8,#2f8f6b);color:#06231f;display:grid;place-items:center;font-weight:900;font-size:25.5px">P</div>
+    <div style="font-size:16px;font-weight:700">Novum Pivot OS 1.3.0</div>
+    <div style="font-size:12px;color:var(--t3)">build 20261223 · stable</div>
+  </div>
+  <div class="kv"><span>Device</span><b>V1 · 3.5″</b></div>
+  <div class="kv"><span>SoC</span><b>ESP32 · 2× 240 MHz</b></div>
+  <div class="kv"><span>Memory</span><b>520 KB SRAM · no PSRAM</b></div>
+  <div class="kv"><span>Flash</span><b>4 MB + microSD</b></div>
+  <div class="kv"><span>Build</span><b>20261223-1</b></div>
+</div>
+${tab()}`;
+
+screens.store=()=>`
+${bar()}
+${nav('Store',{right:'Wi-Fi'})}
+<div class="body" style="gap:6.5px">
+  <div class="row" style="min-height:0;padding:6.5px 9.5px;color:var(--t3)">${ic('search',12)}<span style="font-size:12.5px">Apps, authors, modules</span></div>
+  <div style="display:flex;gap:12px;font-size:12.5px;color:var(--t2);padding:0 2px">
+    <b style="color:var(--a);position:relative">Light<span style="position:absolute;left:0;right:0;bottom:-3px;height:2px;background:var(--a);border-radius:2px"></span></b>
+    <span>Native</span><span>Tools</span>
+  </div>
+  <div class="shop" data-go="storeDetail"><div class="th">${ic('sun',14)}</div><div class="m"><b>EnvPanel</b><span>0.9.2 · 18 KB · needs SHT30</span></div><div class="btn sm">Get</div></div>
+  <div class="shop" data-go="storeDetail"><div class="th">${ic('game',14)}</div><div class="m"><b>PixelTower</b><span>2.0.1 · 1.1 MB · native .bin</span></div><div class="btn sm dis">.bin</div></div>
+</div>
+${tab()}`;
+
+screens.storeDetail=()=>`
+${bar()}
+${nav('App detail')}
+<div class="body" style="gap:6.5px">
+  <div style="display:flex;gap:10.5px;align-items:center">
+    <div class="th" style="width:50.5px;height:50.5px;border-radius:13.5px">${ic('sun',18)}</div>
+    <div style="flex:1"><div style="font-size:16px;font-weight:700">EnvPanel</div><div style="font-size:12px;color:var(--t3)">0.9.2 · Novum Pivot Lab</div></div>
+  </div>
+  <div style="display:flex;gap:5.5px;flex-wrap:wrap"><span class="chip a">light app</span><span class="chip">MIT</span><span class="chip">18 KB</span></div>
+  <div style="display:flex;gap:6.5px">
+    ${[0,1,2].map(()=>`<div style="flex:1;height:53.5px;border-radius:10.5px;background:var(--p2);display:grid;place-items:center;color:var(--t3)">${ic('img',14)}</div>`).join('')}
+  </div>
+  <div style="font-size:12.5px;color:var(--t2);line-height:1.5">Turns SHT30 readings into a dial with history and thresholds. Runs on the declarative runtime, no flashing.</div>
+  <div class="btn" data-go="install">${ic('down',12)} Install · 18 KB</div>
+</div>
+${tab()}`;
+
+screens.install=()=>`
+${bar()}
+${nav('Installing')}
+<div class="body" style="justify-content:center;align-items:center;gap:13.5px;text-align:center">
+  <div class="th" style="width:58.5px;height:58.5px;border-radius:16px">${ic('sun',20)}</div>
+  <div style="font-size:14.5px;font-weight:600">Installing EnvPanel</div>
+  <div style="width:100%;padding:0 5.5px;text-align:left">
+    <div class="pbar"><i></i></div>
+    <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--t3);margin-top:6.5px"><span>download → verify → write</span><span>SHA-256</span></div>
+  </div>
+  <div class="row" style="width:100%;min-height:0;padding:8px 9.5px;text-align:left"><span class="lic">${ic('shield',12)}</span><div class="t"><b>Signature verified</b><span>Publisher key matches</span></div></div>
+  <div class="btn sec" style="width:100%;height:40px" data-back="1">Run in background</div>
+</div>
+${tab()}`;
+
+screens.files=()=>`
+${bar()}
+${nav('Files',{right:'2.1 / 4 MB'})}
+<div class="body" style="gap:6.5px">
+  <div style="font-family:var(--mono);font-size:12px;color:var(--t3)">sd:/</div>
+  ${row('folder','apps','12 packages · 1.2 MB','',{chev:true})}
+  ${row('folder','data','Private app data','',{chev:true})}
+  ${row('file','note-23.txt','12 KB · today 09:04','',{chev:true})}
+  <div class="sect">Internal flash</div>
+  <div class="sld" style="--w:52%"></div>
+  <div class="kv"><span>System + apps</span><b>2.1 MB</b></div>
+</div>
+${tab()}`;
+
+screens.calc=()=>`
+${bar()}
+${nav('Calculator',{right:'…'})}
+<div class="body" style="justify-content:flex-end;gap:8px;padding:10.5px 13.5px">
+  <div style="text-align:right;font-family:var(--mono);font-size:12.5px;color:var(--t3)">1 280 × 0.65</div>
+  <div style="text-align:right;font-family:var(--mono);font-size:37.5px;font-weight:600;letter-spacing:-1px">832</div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6.5px">
+    ${['AC','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='].map((k,i)=>{
+      const op=['÷','×','−','+'].includes(k), eq=k==='=';
+      return `<div style="height:37.5px;border-radius:9.5px;display:grid;place-items:center;font-size:16px;font-family:var(--mono);
+        ${eq?'background:var(--a);color:#052421;font-weight:700':
+          op?'background:var(--p2);color:var(--t1)':
+          i<3?'background:var(--p2);color:var(--t2)':'background:var(--p);border:1px solid var(--ln);color:var(--t1)'}">${k}</div>`;
+    }).join('')}
+  </div>
+</div>
+${tab()}`;
+
+screens.ai=()=>`
+${bar()}
+${nav('AI assistant',{right:'Doubao'})}
+<div class="body" style="gap:8px">
+  <div style="align-self:flex-end;max-width:86%;background:rgba(63,182,168,.16);border:1px solid rgba(63,182,168,.35);border-radius:12px;padding:8px 10.5px;font-size:12.5px">Save today's three decisions as a note.</div>
+  <div style="align-self:flex-start;max-width:86%;background:var(--p);border:1px solid var(--ln);border-radius:12px;padding:8px 10.5px;font-size:12.5px;line-height:1.5">Saved to Notes.<br>1 · panel 320×480 native<br>2 · light apps first<br>3 · native only for games</div>
+  <div style="align-self:flex-start;max-width:86%;background:var(--p);border:1px solid var(--ln);border-radius:12px;padding:8px 10.5px;font-size:12.5px">Built “MeetingTimer” · 14 KB light app · storage read.</div>
+  <div style="display:flex;gap:6.5px"><span class="chip a">Install</span><span class="chip">View JSON</span><span class="chip">Not now</span></div>
+  <div style="margin-top:auto"></div>
+  <div class="row" style="min-height:0;padding:8px 10.5px;color:var(--t3)">${ic('mic',12)}<span style="font-size:12.5px">Mic not fitted · type instead</span><span class="chip a" style="margin-left:auto">Send</span></div>
+</div>
+${tab()}`;
+
+
+screens.weather=()=>`
+${bar()}
+${nav('Weather',{right:'SHT30 23.4°'})}
+<div class="body" style="gap:9px">
+  <div style="text-align:center;padding-top:2px">
+    <div style="font-family:var(--mono);font-size:48px;font-weight:600;letter-spacing:-2.5px;line-height:1.05">12°</div>
+    <div style="font-size:12.5px;color:var(--t2);margin-top:3px">Cloudy · Chengdu</div>
+    <div style="display:flex;gap:6.5px;justify-content:center;margin-top:7px"><span class="chip a">Feels 11°</span><span class="chip">H 15° · L 8°</span></div>
+  </div>
+  <div class="seg2"><span class="on">Now</span><span>12 h</span><span>5 days</span></div>
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">
+    ${[['11','sun','13°'],['12','sun','15°'],['13','img','14°'],['14','img','13°'],['15','sun','12°']]
+      .map(([t,i,d])=>`<div style="background:var(--p);border:1px solid var(--ln);border-radius:10.5px;padding:7px 0;display:grid;place-items:center;gap:4px">
+        <span style="font-family:var(--mono);font-size:11.5px;color:var(--t3)">${t}:00</span>
+        <span style="color:var(--a)">${ic(i,15)}</span>
+        <b style="font-size:12.5px;font-weight:600">${d}</b></div>`).join('')}
+  </div>
+  <div class="kv"><span>Wind · humidity</span><b>3.2 m/s · 62 %</b></div>
+  <div class="kv"><span>Pressure</span><b>1008 hPa</b></div>
+</div>
+${tab()}`;
+
+screens.clock=()=>`
+${bar()}
+${nav('Clock',{right:'GMT+8'})}
+<div class="body" style="gap:8px">
+  <div style="text-align:center;padding-top:2px">
+    <div style="font-family:var(--mono);font-size:46px;font-weight:600;letter-spacing:-2px;line-height:1.08">09:41</div>
+    <div style="font-family:var(--mono);font-size:11.5px;color:var(--t3);letter-spacing:.1em">WED · 23 DEC 2026</div>
+  </div>
+  <div class="sect">Alarms</div>
+  ${row('clock','07:00','Weekdays','',{toggle:true,cls:'on'})}
+  ${row('clock','06:30','Saturday','',{toggle:true})}
+  <div class="kv"><span>World clock · Berlin</span><b>02:41</b></div>
+  <div class="btn sec" style="margin-top:auto">Add alarm</div>
+</div>
+${tab()}`;
+
+screens.notes=()=>`
+${bar()}
+${nav('Notes',{right:'09:38'})}
+<div class="body" style="gap:7px">
+  <div style="font-size:17px;font-weight:650;line-height:1.32">Site visit — Banqiao</div>
+  <div style="font-family:var(--mono);font-size:11.5px;color:var(--t3)">23 DEC · 09:12 · 412 B</div>
+  <div style="font-size:12px;color:var(--t2);line-height:1.55">Rail reads 3 modules: SHT30 at 0x44, WS2812 × 8 on the header. Panel 320 × 480.</div>
+  <div style="display:flex;gap:6px"><span class="chip a">#hardware</span></div>
+  <div class="kbd">
+    <div class="krow">${'QWERTYUIO'.split('').map(k=>`<div class="key">${k}</div>`).join('')}</div>
+    <div class="krow">${'ASDFGHJKL'.split('').map(k=>`<div class="key">${k}</div>`).join('')}</div>
+    <div class="krow"><div class="key wide">123</div>${'ZXCVBNM'.split('').map(k=>`<div class="key">${k}</div>`).join('')}<div class="key wide">⌫</div></div>
+  </div>
+</div>`;
+
+screens.music=()=>`
+${bar()}
+${nav('Music',{right:'SD · 2.1 MB'})}
+<div class="body" style="gap:8px">
+  <div style="align-self:center;width:112px;height:112px;border-radius:14px;background:linear-gradient(135deg,#1C2632,#0E1116);border:1px solid var(--ln);display:grid;place-items:center;color:var(--a);margin-top:2px">${ic('music',34)}</div>
+  <div style="text-align:center">
+    <div style="font-size:15px;font-weight:650">Night Drive</div>
+    <div style="font-size:11.5px;color:var(--t3);margin-top:2px">Test loop · 44.1 kHz · 132 kbps</div>
+  </div>
+  <div class="sld" style="--w:38%"></div>
+  <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;color:var(--t3)"><span>1:12</span><span>3:40</span></div>
+  <div style="display:flex;align-items:center;justify-content:center;gap:22px">
+    <span style="color:var(--t2)">${ic('back',17)}</span>
+    <span style="width:46px;height:46px;border-radius:50%;background:var(--a);color:#052421;display:grid;place-items:center;font-size:15px;font-weight:700">▶</span>
+    <span style="color:var(--t2);transform:scaleX(-1)">${ic('back',17)}</span>
+  </div>
+  <div class="sect">On this card</div>
+  ${row('music','Field tone','0:30 · 512 KB','',{flat:true})}
+</div>
+${tab()}`;
+
+screens.calendar=()=>`
+${bar()}
+${nav('Calendar',{right:'Dec 2026'})}
+<div class="body" style="gap:7px">
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-family:var(--mono);font-size:11px;color:var(--t3);text-align:center">
+    ${'MTWTFSS'.split('').map(d=>`<span>${d}</span>`).join('')}
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-family:var(--mono);font-size:12px;text-align:center">
+    ${Array.from({length:35},(_,i)=>{const d=i-1;const inM=d>0&&d<=31;const today=d===23;
+      return `<span style="height:25px;display:grid;place-items:center;border-radius:7px;${today?'background:var(--a);color:#052421;font-weight:700':inM?'color:var(--t1)':'color:var(--t3);opacity:.45'}">${inM?d:''}</span>`}).join('')}
+  </div>
+  <div class="sect">Today</div>
+  ${row('note','09:30','Site survey · Banqiao','',{flat:true})}
+  ${row('note','14:00','Panel review','',{flat:true})}
+</div>
+${tab()}`;
+
+screens.tasks=()=>`
+${bar()}
+${nav('Tasks',{right:'4 / 9'})}
+<div class="body" style="gap:7px">
+  <div class="pbar"><i style="width:44%"></i></div>
+  <div style="font-family:var(--mono);font-size:11.5px;color:var(--t3)">3 done · 1 open · today</div>
+  ${[['Flash V1 board',1],['Write bring-up doc',1],['Order 3.5″ samples',1],['Review panel edge',0]]
+    .map(([t,d])=>`<div class="row flat" style="gap:9px">
+      <span style="width:21px;height:21px;border-radius:6px;border:1px solid ${d?'var(--a)':'var(--ln)'};background:${d?'rgba(63,182,168,.18)':'transparent'};display:grid;place-items:center;color:var(--a);font-size:12px;flex:none">${d?'✓':''}</span>
+      <div class="t"><b style="${d?'color:var(--t3);text-decoration:line-through':''}">${t}</b></div></div>`).join('')}
+</div>
+${tab()}`;
+
+screens.recorder=()=>`
+${bar()}
+${nav('Recorder',{right:'16 kHz mono'})}
+<div class="body" style="gap:9px">
+  <div style="text-align:center;font-family:var(--mono);font-size:40px;font-weight:600;letter-spacing:-1.5px">00:42</div>
+  <div style="display:flex;align-items:flex-end;justify-content:center;gap:3px;height:44px">
+    ${Array.from({length:34},(_,i)=>`<i style="width:3px;border-radius:2px;background:${i%3?'var(--p2)':'var(--a)'};height:${8+Math.round(Math.abs(Math.sin(i*1.7))*36)}px"></i>`).join('')}
+  </div>
+  <div style="display:flex;gap:7px">
+    <div class="btn sec" style="flex:1;height:40px;font-size:12.5px">Pause</div>
+    <div class="btn danger" style="flex:1;height:40px;font-size:12.5px">Stop</div>
+  </div>
+  <div class="sect">On sd:/memo</div>
+  ${row('mic','memo-23a.wav','0:42 · 1.3 MB','',{flat:true})}
+</div>
+${tab()}`;
+
+screens.timer=()=>`
+${bar()}
+${nav('Timer',{right:'+'})}
+<div class="body" style="gap:10px">
+  <div class="ring" style="width:132px;height:132px;margin-top:4px"><div class="n" style="font-size:26px">04:12</div></div>
+  <div class="seg2"><span>1 min</span><span class="on">5 min</span><span>10 min</span></div>
+  <div class="btn">Start</div>
+  <div class="kv"><span>Alarm at</span><b>09:46</b></div>
+  <div class="kv"><span>Snooze</span><b>Off</b></div>
+</div>
+${tab()}`;
+
+screens.perm=()=>`
+${bar()}
+<div class="body"><div style="opacity:.35">${row('folder','Files','sd:/data','',{})}${row('file','note-23.txt','12 KB','',{})}</div></div>
+<div class="overlay">
+  <div class="dlg">
+    <h5>Allow “EnvPanel” to read a sensor?</h5>
+    <p>SHT30 on the I²C header. The app reads only while it is in the foreground.</p>
+    <div class="row" style="min-height:0;padding:6.5px 9.5px;margin-top:9.5px"><span class="lic">${ic('chip',12)}</span><div class="t"><b>env.temp</b><span>official module · L3</span></div></div>
+    <div class="acts">
+      <div class="btn sec" data-back="1">Deny</div>
+      <div class="btn" data-toast="Permission granted for this app">Allow once</div>
+    </div>
+    <div style="text-align:center;font-size:11.5px;color:var(--t3);margin-top:8px">Manage later in Settings › Permissions</div>
+  </div>
+</div>`;
+
+screens.confirm=()=>`
+${bar()}
+${nav('SHT30 sensor',{right:'L3'})}
+<div class="body"><div style="opacity:.35">${row('chip','Temperature / humidity','Sensirion SHT30','',{})}</div></div>
+<div class="overlay">
+  <div class="dlg">
+    <h5>Remove the SHT30 driver?</h5>
+    <p>Readings stop and one app loses its source. History stays on the device and the driver returns when the module is plugged in again.</p>
+    <div class="acts">
+      <div class="btn sec" data-back="1">Cancel</div>
+      <div class="btn danger" data-toast="Driver removed · header 1 free">Remove</div>
+    </div>
+  </div>
+</div>`;
+
+screens.empty=()=>`
+${bar()}
+${nav('Weather')}
+<div class="body">
+  <div class="empty">
+    <div class="ic">${ic('sun',24)}</div>
+    <div style="font-size:14.5px;font-weight:600;color:var(--t1)">App not installed</div>
+    <div style="font-size:12.5px;max-width:240px;line-height:1.55">Weather is optional. Install it to show live conditions from the network or the SHT30.</div>
+    <div class="btn" style="width:186.5px;height:40px;margin-top:5.5px" data-go="store">Open store</div>
+    <div class="btn sec" style="width:186.5px;height:40px" data-back="1">Go back</div>
+  </div>
+</div>
+${tab()}`;
+
+/* ===================== meta ===================== */
+const META={
+  lock:{t:'Lock screen',p:'system / lock',d:['Time, date and two live cards only','State chips: network and USB power','Swipe up to unlock; BOOT key for voice'],s:['#3fb6a8','#5b8def']},
+  home:{t:'Launcher',p:'system / home',d:['3 × 4 grid, 34 px tiles, 10 px radius, 8.6 px labels','Dock carries four tools: home, search, voice, files','One widget plus two page dots; nothing else on this glass'],s:['#3fb6a8','#76b900','#5b8def']},
+  control:{t:'Control center',p:'system / control-center',d:['Pulled from the status bar, scrim 40%, content below stays visible','Brightness and volume share one slider component','Four quick tiles; peripheral rail usage is a row, not a tile'],s:['#3fb6a8','#e0a458']},
+  notif:{t:'Notifications',p:'system / notifications',d:['Flat rows, not cards — 480 px of height is all you get','Each row names its source and taps into that screen','Time sits in monospace at the far right'],s:['#3fb6a8','#5b8def']},
+  recents:{t:'Recent apps',p:'system / recents',d:['One foreground preview, because only one app can run','Memory accounting: SRAM, no PSRAM, flash','Exit row frees the app and returns to launcher'],s:['#3fb6a8','#6b7785']},
+  settings:{t:'Settings',p:'settings',d:['Five rows, each a real destination','Secondary line always shows current value','Battery is absent on this board, so Storage takes its place'],s:['#3fb6a8','#9aa7b4']},
+  display:{t:'Display & theme',p:'settings / display',d:['Theme, text size and brightness in that order','Two options per segment on XS, three on SM','Breakpoint note appears inline, not in a separate doc'],s:['#3fb6a8','#e0a458']},
+  wifi:{t:'Network',p:'settings / network',d:['Master switch on top, then connected, then available','Signal and IP in one monospace line','Only two networks shown; the list scrolls if longer'],s:['#3fb6a8','#5b8def']},
+  wifiPass:{t:'WiFi password',p:'settings / network / password',d:['Eight dot slots, filled left to right','Keyboard is a fixed block, the body above it stays short','Primary action Connect, secondary Cancel'],s:['#3fb6a8','#6b7785']},
+  periph:{t:'Peripherals',p:'settings / peripherals',d:['One row per module with bus, address and level','Rail readout is a caption, not a second screen','Scan action sits at the bottom, not in the header'],s:['#3fb6a8','#4fd08a']},
+  periphDetail:{t:'Peripheral detail',p:'settings / peripherals / detail',d:['Live reading in two columns, monospace numerals','Bus and address in one line each','Recalibrate and Remove kept apart by weight'],s:['#3fb6a8','#e06868']},
+  power:{t:'Power',p:'settings / power',d:['No battery on v1: current and rail voltage instead of a ring','TFT rail can be cut while the radio stays up','Two switches, both about dimming and sleep'],s:['#3fb6a8','#e0a458']},
+  about:{t:'About device',p:'settings / about',d:['Identity block, then hardware facts','Memory line states “no PSRAM” plainly','Update is the only action on this revision'],s:['#3fb6a8','#6b7785']},
+  store:{t:'Store',p:'apps / store',d:['Search, then a three-tab row: light, native, tools','Light apps show KB, native apps show MB','Native packages are visible but marked .bin'],s:['#3fb6a8','#5b8def','#e0a458']},
+  storeDetail:{t:'App detail',p:'apps / store / detail',d:['Header, badges, three thumbnails, one paragraph','Package format is a badge, not fine print','Install is pinned to the bottom of the body'],s:['#3fb6a8','#5b8def']},
+  install:{t:'Installing',p:'apps / store / install',d:['Progress, then signature state, then the escape hatch','A light app finishes in under a second; the bar is honest','Verification names the publisher key'],s:['#3fb6a8','#4fd08a']},
+  files:{t:'Files',p:'apps / files',d:['Breadcrumb in monospace, folders before files','Internal flash bar with one readout','The SD volume is the app repository, not a second disk'],s:['#3fb6a8','#5b8def']},
+  calc:{t:'Calculator',p:'apps / calculator',d:['Expression above, result in 28 px monospace','Four-column keypad, 28 px keys, 5 px gaps','Equals is the only filled key'],s:['#3fb6a8','#6b7785']},
+  ai:{t:'AI assistant',p:'apps / ai',d:['User bubbles right, assistant left, max width 86%','Input states the truth: no mic on this board','Generated artifacts offer install, JSON, or dismiss'],s:['#3fb6a8','#5b8def','#e0a458']},
+  perm:{t:'Permission sheet',p:'states / permission',d:['Names the exact capability and the module','Explains scope: foreground only','Deny is left and equal in weight to allow'],s:['#3fb6a8','#e06868']},
+  confirm:{t:'Destructive confirm',p:'states / confirm',d:['States what stops, what is kept, what returns','Cancel is left, destructive is right and colour-coded','No checkbox, no countdown, no dark pattern'],s:['#e06868','#3fb6a8']},
+  empty:{t:'Empty / error',p:'states / empty',d:['Explains why the screen is empty','Offers the one action that fixes it','Shows how the same layout handles a network error'],s:['#3fb6a8','#6b7785']},
+  weather:{t:'Weather',p:'apps / weather',d:['Current reading first, then hourly, then air facts','SHT30 supplies indoor figures; the network supplies forecast','One segmented row switches now / 12 h / 5 days'],s:['#3fb6a8','#5b8def','#e0a458']},
+  clock:{t:'Clock',p:'apps / clock',d:['Time is the hero, alarms come second','Alarm rows carry a switch, not a sub-screen','World clock is two rows, no search'],s:['#3fb6a8','#6b7785']},
+  notes:{t:'Notes',p:'apps / notes',d:['Title, meta, body, tags, then the keyboard','Keyboard is a fixed block; the note stays visible above it','Plain text and monospace meta only — no rich text'],s:['#3fb6a8','#e0a458']},
+  music:{t:'Music',p:'apps / music',d:['Square art block, then title, then one slider','Transport is three targets: prev, play, next','The card listing shows size, because storage is the limit'],s:['#3fb6a8','#5b8def']},
+  calendar:{t:'Calendar',p:'apps / calendar',d:['Monday-first month grid, 28 px cells, today filled','Agenda sits below the grid, two rows visible','No week view on 320 px — the grid is the view'],s:['#3fb6a8','#e0a458']},
+  tasks:{t:'Tasks',p:'apps / tasks',d:['Progress bar first, then the count in monospace','Checkbox is 21 px, the row is the target','Done items dim and strike, never disappear'],s:['#3fb6a8','#4fd08a']},
+  recorder:{t:'Recorder',p:'apps / recorder',d:['Timer, live waveform, then two equal-weight actions','Dual MEMS mics record 16 kHz mono to the card','Files are named by day; size follows the duration'],s:['#3fb6a8','#e06868']},
+  timer:{t:'Timer',p:'apps / timer',d:['Ring reads remaining time, not elapsed','Three presets only; the ring is not draggable yet','Alarm line states what happens when it ends'],s:['#3fb6a8','#e0a458']}
+};
+
+/* ===================== state ===================== */
+let cur='home', stack=[], theme='dark', gridOn=false;
+const elScreen=document.getElementById('screen');
+const elSpec=document.getElementById('spec');
+
+function buildSideNav(){
+  document.getElementById('chapnav').innerHTML=CH.map(([n,t,id])=>
+    `<div class="navi" data-chap="${id}"><span class="n">${n}</span>${t}</div>`).join('');
+  const list=document.getElementById('screenlist');
+  let i=0;
+  list.innerHTML=ORDER.map(([g,items])=>
+    `<div class="navlbl" style="margin:10px 0 2px 8px">${g.toUpperCase()}</div>`+
+    items.map(([id,n])=>{i++;return `<div class="navisub" data-jump="${id}">${n}</div>`}).join('')
+  ).join('');
+}
+
+function render(id,{push=true,hash=true}={}){
+  if(!screens[id]) id='home';
+  if(push&&id!==cur) stack.push(cur);
+  cur=id;
+  elScreen.className='screen '+theme;
+  elScreen.innerHTML=screens[id]();
+  document.querySelectorAll('.navisub').forEach(n=>n.classList.toggle('on',n.dataset.jump===id));
+  document.querySelectorAll('.navi').forEach(n=>n.classList.remove('on'));
+  const ch=document.querySelector('.navi[data-chap="s06"]'); if(ch) ch.classList.add('on');
+  const m=META[id]||{t:id,p:id,d:[],s:[]};
+  elSpec.innerHTML=`
+    <div class="hd"><b>${m.t}</b><span>${m.p}</span></div>
+    <div class="bd">
+      <ul>${m.d.map(x=>`<li>${x}</li>`).join('')}</ul>
+      <div class="sw-row">${m.s.map(c=>`<i style="background:${c}"></i>`).join('')}</div>
+      <div class="base"><b>320 × 480</b> · status bar 26 · nav 45 · dock 51<br>
+      margin <b>11</b> · row <b>53</b> · min target <b>43 × 43</b><br>
+      type <b>37 / 25 / 17 / 15 / 12 / 11.5</b></div>
+    </div>`;
+  zhSync(elSpec);
+  if(hash) history.replaceState(null,'','#'+id);
+}
+
+elScreen.addEventListener('click',e=>{
+  const th=e.target.closest('[data-theme]');
+  if(th){setTheme(th.dataset.theme);return}
+  const tg=e.target.closest('[data-toggle]');
+  if(tg){tg.classList.toggle('on');return}
+  const ts=e.target.closest('[data-toast]');
+  if(ts){toast(ts.dataset.toast);return}
+  const bk=e.target.closest('[data-back]');
+  if(bk){const p=stack.pop()||'home';render(p,{push:false});return}
+  const go=e.target.closest('[data-go]');
+  if(go){render(go.dataset.go);return}
+});
+function toast(msg){
+  const old=elScreen.querySelector('.toast'); if(old) old.remove();
+  const d=document.createElement('div'); d.className='toast'; d.textContent=msg;
+  elScreen.appendChild(d); setTimeout(()=>d.remove(),1900);
+}
+function setTheme(t){
+  theme=t; elScreen.className='screen '+t;
+  document.querySelectorAll('#segTheme button').forEach(b=>b.classList.toggle('on',b.dataset.theme===t));
+  document.querySelectorAll('.gv .screen').forEach(s=>s.className='screen '+t);
+  document.querySelectorAll('.screen .segr span[data-theme]').forEach(s=>s.classList.toggle('on',s.dataset.theme===t));
+}
+
+/* sidebar */
+document.querySelector('.side').addEventListener('click',e=>{
+  const c=e.target.closest('[data-chap]');
+  if(c){document.getElementById(c.dataset.chap).scrollIntoView({behavior:'smooth'});return}
+  const j=e.target.closest('[data-jump]');
+  if(j){
+    stack=[]; render(j.dataset.jump,{push:false});
+    document.getElementById('s06').scrollIntoView({behavior:'smooth'});
+  }
+});
+
+/* gallery tools */
+const gv=document.getElementById('gv'), gal=document.getElementById('gal');
+document.getElementById('segMode').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  document.querySelectorAll('#segMode button').forEach(x=>x.classList.toggle('on',x===b));
+  gridOn=b.dataset.mode==='grid';
+  gv.classList.toggle('on',gridOn);
+  gal.style.display=gridOn?'none':'grid';
+  if(gridOn) buildGrid();
+});
+function buildGrid(){
+  gv.innerHTML=ORDER.map(([g,items])=>items.map(([id])=>
+    `<div class="cell" data-pick="${id}"><div class="ph"><div class="screen ${theme}">${screens[id]()}</div></div>
+     <div class="cap"><span class="n">${META[id].p}</span></div>
+     <div class="cap" style="margin-top:2px;font-weight:600">${META[id].t}<span class="g">${g}</span></div></div>`).join('')).join('');
+  fitGrid();
+  zhSync(gv);
+  gv.querySelectorAll('.cell').forEach(c=>{ const n=c.querySelector('.cap .n'); if(n&&META[c.dataset.pick]) n.textContent=META[c.dataset.pick].p; });
+}
+function zhSync(root){ try{ if(LANG==='zh'&&typeof trAll==='function') trAll(root); }catch(e){} }
+function fitGrid(){
+  document.querySelectorAll('.gv .cell .ph').forEach(ph=>{
+    const sc=ph.querySelector('.screen'); if(!sc) return;
+    const k=ph.clientWidth/320;
+    sc.style.transform='scale('+k+')';
+    sc.style.transformOrigin='top left';
+  });
+}
+addEventListener('resize',()=>{ if(gridOn) fitGrid(); });
+gv.addEventListener('click',e=>{
+  const c=e.target.closest('[data-pick]'); if(!c) return;
+  document.querySelectorAll('#segMode button').forEach(x=>x.classList.toggle('on',x.dataset.mode==='single'));
+  gv.classList.remove('on'); gal.style.display='grid'; gridOn=false;
+  stack=[]; render(c.dataset.pick,{push:false});
+});
+document.getElementById('segTheme').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(b) setTheme(b.dataset.theme);
+});
+const flat=()=>ORDER.flatMap(([g,items])=>items.map(([id])=>id));
+function step(d){
+  const list=flat(); const i=list.indexOf(cur);
+  render(list[(i+d+list.length)%list.length],{push:false});
+}
+document.getElementById('btnPrev').addEventListener('click',()=>step(-1));
+document.getElementById('btnNext').addEventListener('click',()=>step(1));
+
+/* chapter nav highlight on scroll */
+const obs=new IntersectionObserver(es=>{
+  es.forEach(en=>{
+    if(en.isIntersecting){
+      /* at the very top the cover is the context, so no chapter is "current" */
+      const atTop=window.scrollY<220;
+      document.querySelectorAll('.navi').forEach(n=>n.classList.toggle('on',!atTop&&n.dataset.chap===en.target.id));
+    }
+  });
+},{rootMargin:'-20% 0px -70% 0px'});
+CH.forEach(([,,id])=>obs.observe(document.getElementById(id)));
+
+/* at the very top the cover is the context: keep the page there, no chapter lit */
+function resetTopNavi(){
+  window.scrollTo(0,0);
+  document.querySelectorAll('.navi').forEach(n=>n.classList.remove('on'));
+}
+
+/* boot */
+buildSideNav();
+document.getElementById('scount').textContent=flat().length+' screens';
+const h=location.hash.slice(1);
+if(h==='grid'){document.getElementById('segMode').querySelector('[data-mode="grid"]').click();render('home',{push:false})}
+else if(document.getElementById(h)){render('home',{push:false,hash:false});setTimeout(()=>{document.querySelectorAll('.navi').forEach(n=>n.classList.toggle('on',n.dataset.chap===h));const el=document.getElementById(h);if(el)el.scrollIntoView()},120)}
+else if(h==='light'||h==='dark'){setTheme(h);render('home',{push:false})}
+else if(screens[h]){render(h,{push:false,hash:false});setTimeout(()=>{const el=document.getElementById('s06');if(el)el.scrollIntoView();document.querySelectorAll('.navi').forEach(n=>n.classList.toggle('on',n.dataset.chap==='s06'))},120)}
+else{/* fresh open: no hash, no jump — stay at the very top */
+  render('home',{push:false,hash:false});
+  resetTopNavi()}
+const T={
+
+/* —— everyday apps —— */
+"Weather":"天气","Clock":"时钟","Notes":"笔记","Music":"音乐","Calendar":"日历","Tasks":"任务","Recorder":"录音","Timer":"计时器",
+"apps / weather":"应用 / 天气","apps / clock":"应用 / 时钟","apps / notes":"应用 / 笔记","apps / music":"应用 / 音乐",
+"apps / calendar":"应用 / 日历","apps / tasks":"应用 / 任务","apps / recorder":"应用 / 录音","apps / timer":"应用 / 计时器",
+"Cloudy · Chengdu":"多云 · 成都","Feels 11°":"体感 11°","H 15° · L 8°":"高 15° · 低 8°",
+"Now":"此刻","12 h":"12 小时","5 days":"5 天","Wind · humidity":"风速 · 湿度","Pressure":"气压",
+"Alarms":"闹钟","Weekdays":"工作日","Saturday":"周六","World clock · Berlin":"世界时钟 · 柏林","Add alarm":"新增闹钟",
+"On this card":"卡上曲目","Night Drive":"夜行","Test loop · 44.1 kHz · 132 kbps":"测试循环 · 44.1 kHz · 132 kbps","Field tone":"现场音",
+"Dec 2026":"2026 年 12 月","Today":"今天","Site survey · Banqiao":"现场勘察 · 板桥","Panel review":"面板评审",
+"3 done · 1 open · today":"3 项已完成 · 1 项待办 · 今天",
+"Pause":"暂停","Stop":"停止","On sd:/memo":"sd:/memo","1 min":"1 分钟","5 min":"5 分钟","10 min":"10 分钟",
+"Start":"开始","Alarm at":"响铃于","Snooze":"稍后提醒","Off":"关","16 kHz mono":"16 kHz 单声道",
+"Site visit — Banqiao":"现场记录 — 板桥","23 DEC · 09:12 · 412 B":"12月23日 · 09:12 · 412 B",
+"Rail reads 3 modules: SHT30 at 0x44, WS2812 × 8 on the header.":"供电轨读到三个模块：SHT30 在 0x44，WS2812 × 8 在排针上。",
+"Flash V1 board":"烧写 V1 板","Write bring-up doc":"写首次上电文档","Order 3.5″ samples":"订 3.5″ 样片","Review panel edge":"复核屏边现象",
+"memo-23a.wav":"memo-23a.wav",
+/* — spec cards — */
+"Current reading first, then hourly, then air facts":"先给当前读数，再给逐时，最后给空气指标",
+"SHT30 supplies indoor figures; the network supplies forecast":"SHT30 给室内数字，网络给预报",
+"One segmented row switches now / 12 h / 5 days":"一个分段控件切换此刻 / 12 小时 / 5 天",
+"Time is the hero, alarms come second":"时间为主体，闹钟其次",
+"Alarm rows carry a switch, not a sub-screen":"闹钟行自带开关，不另开子页",
+"World clock is two rows, no search":"世界时钟两行，不做搜索",
+"Title, meta, body, tags, then the keyboard":"标题、元信息、正文、标签，然后是键盘",
+"Keyboard is a fixed block; the note stays visible above it":"键盘是固定块，正文始终留在键盘上方",
+"Plain text and monospace meta only — no rich text":"只有纯文本与等宽元信息，没有富文本",
+"Square art block, then title, then one slider":"方形封面、标题、单条进度",
+"Transport is three targets: prev, play, next":"传输只有三个目标：上一首、播放、下一首",
+"The card listing shows size, because storage is the limit":"曲目行显示体积，因为存储才是上限",
+"Monday-first month grid, 28 px cells, today filled":"周一起始月历，28 px 单元格，今天实心",
+"Agenda sits below the grid, two rows visible":"日程在月历下方，露出两行",
+"No week view on 320 px — the grid is the view":"320 px 上不做周视图，月历就是视图",
+"Progress bar first, then the count in monospace":"先给进度条，再用等宽字给计数",
+"Checkbox is 21 px, the row is the target":"勾选框 21 px，整行才是热区",
+"Done items dim and strike, never disappear":"已完成变暗加删除线，但不消失",
+"Timer, live waveform, then two equal-weight actions":"计时、实时波形，然后是两个等权动作",
+"Dual MEMS mics record 16 kHz mono to the card":"双 MEMS 麦以 16 kHz 单声道录到卡上",
+"Files are named by day; size follows the duration":"文件按日期命名，体积随时长走",
+"Ring reads remaining time, not elapsed":"圆环读的是剩余时间，不是已过时间",
+"Three presets only; the ring is not draggable yet":"只给三个预设，圆环暂不可拖",
+"Alarm line states what happens when it ends":"结束时会发生什么，用一行说清",
+"WED · 23 DEC":"周三 · 12月23日","Notes":"笔记","3 new items synced":"3 条新内容已同步",
+"on I²C header 1":"接 I²C 排针 1","Swipe up · hold BOOT for voice":"上滑解锁 · 长按 BOOT 语音",
+"Calc":"计算","Music":"音乐","Games":"游戏","Weather":"天气","Files":"文件","Devices":"设备","Camera":"相机",
+"Clock":"时钟","Settings":"设置","Store":"商店","AI":"AI",
+"Wed · 23 Dec":"周三 · 12月23日","12° cloudy · 2 modules":"12° 多云 · 2 个模块",
+"Control center":"控制中心","2 devices":"2 个设备","Modules":"模块","SHT30 sensor":"SHT30 传感器",
+"Linked":"已连接","Idle":"空闲","Notifications":"通知","Clear":"清除","Today":"今天",
+"SHT30 connected":"SHT30 已连接","Official module · 23.4 °C":"官方模块 · 23.4 °C","3 updates available":"有 3 个更新",
+"Power":"电源","Running on USB-C, 0.42 A":"USB-C 供电，0.42 A","Recent apps":"最近应用",
+"Calculator":"计算器","Foreground · 12 KB heap":"前台 · 12 KB 堆","System":"系统",
+"Free internal SRAM":"可用内部 SRAM","none on this board":"本板没有","Flash used":"Flash 已用",
+"Display & theme":"显示与主题","Dark · standard size":"深色 · 标准字号","Network":"网络",
+"Wi-Fi connected":"Wi-Fi 已连接","Peripherals":"外设","2 modules · 4.6 mA":"2 个模块 · 4.6 mA",
+"Storage":"存储","2.1 / 4.0 MB · SD ready":"2.1 / 4.0 MB · SD 就绪","About device":"关于设备",
+"Theme":"主题","Dark":"深色","Light":"浅色","Text size":"文字大小","Standard":"标准","Large":"大",
+"Screen timeout":"屏幕超时","After 30 seconds":"30 秒后",
+"320 × 480: 4 icon columns, rows 53 px, 11 px side margin.":"320 × 480：4 列图标，行高 53 px，侧边距 11 px。",
+"Wi-Fi":"Wi-Fi","Connected":"已连接","Available":"可用","Open network":"开放网络","Captive portal":"门户认证",
+"Enter network password":"输入网络密码","Connect":"连接","Stored on device, never uploaded":"只存在本机，从不上传",
+"OK":"OK","RC522 reader":"RC522 读卡","Not calibrated":"未校准","Rail 3V3 · 24 / 500 mA":"3V3 轨 · 24 / 500 mA",
+"Scan headers":"扫描排针","Temperature / humidity":"温度 / 湿度","Sensirion SHT30 · official":"Sensirion SHT30 · 官方",
+"Temp":"温度","Humidity":"湿度","Bus / address":"总线 / 地址","Recalibrate":"重新校准","Remove":"移除",
+"USB-C 5 V":"USB-C 5 V","42% of 500 mA · no battery fitted":"500 mA 的 42% · 未装电池",
+"3V3 module rail":"3V3 模组轨","TFT rail":"TFT 轨","on · backlight 62%":"开 · 背光 62%",
+"Deep sleep":"深度睡眠","panel off, radio on":"关屏，无线保持","Dim when idle":"空闲时调暗",
+"After 30 s, backlight to 20%":"30 s 后背光降到 20%","Sleep at night":"夜间休眠",
+"Novum Pivot OS 1.1.0":"Novum Pivot OS 1.3.0","build 20261223 · stable":"构建 20261223 · 稳定版",
+"Device":"设备","SoC":"SoC","Memory":"内存","520 KB SRAM · no PSRAM":"520 KB SRAM · 无 PSRAM",
+"Flash":"Flash","Build":"构建","Apps, authors, modules":"应用、作者、模块",
+"Native":"原生","Tools":"工具","Get":"获取",
+"0.9.2 · 18 KB · needs SHT30":"0.9.2 · 18 KB · 需要 SHT30",
+"2.0.1 · 1.1 MB · native .bin":"2.0.1 · 1.1 MB · 原生 .bin",
+"App detail":"应用详情","light app":"轻应用","MIT":"MIT",
+"Turns SHT30 readings into a dial with history and thresholds. Runs on the declarative runtime, no flashing.":"把 SHT30 读数变成一个带历史与阈值的表盘。跑在声明式运行时上，无需烧写。",
+"Install · 18 KB":"安装 · 18 KB","Installing":"安装中","Installing EnvPanel":"正在安装 EnvPanel",
+"download → verify → write":"下载 → 校验 → 写入","SHA-256":"SHA-256","Signature verified":"签名已验证",
+"Publisher key matches":"发布者密钥匹配","Run in background":"后台运行",
+"apps":"应用","12 packages · 1.2 MB":"12 个包 · 1.2 MB","data":"数据","Private app data":"应用私有数据",
+"12 KB · today 09:04":"12 KB · 今天 09:04","Internal flash":"内部 Flash","System + apps":"系统 + 应用",
+"AI assistant":"AI 助手","Doubao":"豆包",
+"Save today's three decisions as a note.":"把今天的三条决定存成笔记。","Saved to Notes.":"已存入笔记。",
+"1 · panel 320×480 native":"1 · 以 320×480 原生为基准","2 · light apps first":"2 · 轻应用优先",
+"3 · native only for games":"3 · 只有游戏才用原生",
+"Built “MeetingTimer” · 14 KB light app · storage read.":"已生成「MeetingTimer」· 14 KB 轻应用 · 读取了存储。",
+"Install":"安装","View JSON":"查看 JSON","Not now":"以后再说",
+"Mic not fitted · type instead":"未装麦克风 · 请改用输入","Send":"发送",
+"Allow “EnvPanel” to read a sensor?":"允许「EnvPanel」读取传感器？",
+"SHT30 on the I²C header. The app reads only while it is in the foreground.":"SHT30 接在 I²C 排针上。应用仅在前台时读取。",
+"official module · L3":"官方模块 · L3","Deny":"拒绝","Allow once":"仅本次允许",
+"Manage later in Settings › Permissions":"以后可在 设置 › 权限 中管理",
+"Remove the SHT30 driver?":"移除 SHT30 驱动？",
+"Readings stop and one app loses its source. History stays on the device and the driver returns when the module is plugged in again.":"读数会停止，有一个应用会失去数据源。历史仍留在设备上，重新插上模块驱动即恢复。",
+"Cancel":"取消","App not installed":"应用未安装",
+"Weather is optional. Install it to show live conditions from the network or the SHT30.":"天气是可选应用。安装后即可显示来自网络或 SHT30 的实时天气。",
+"Open store":"打开商店","Go back":"返回",
+/* meta / library chrome */
+"Launcher":"启动器","system / home":"系统 / 主屏",
+"3 × 4 grid, 34 px tiles, 10 px radius, 8.6 px labels":"3 × 4 栅格，34 px 磁贴，10 px 圆角，8.6 px 标签",
+"Dock carries four tools: home, search, voice, files":"Dock 承载四个工具：主屏、搜索、语音、文件",
+"One widget plus two page dots; nothing else on this glass":"一个控件加两个页点；这块玻璃上没有别的东西",
+"· status bar 20 · nav 34 · dock 38":"· 状态栏 20 · 导航 34 · Dock 38",
+"margin":"边距","· row":"· 行高","· min target":"· 最小点击区","scale":"字阶",
+"30 screens, one language":"30 屏，一套语言",
+"30 screens":"30 屏","Single":"单屏","← Prev":"← 上一屏","Next →":"下一屏 →",
+"06 — Screen library":"06 — 界面库",
+"Every screen below is drawn at the panel's":"下面每一屏都按面板的 ","native 320 × 480":"原生 320 × 480",
+"in both themes, with live state. No logical grid, no scale factor: one pixel in the drawing is one pixel on the ST7796U, so the drawing is the specification and the build step at once. Click inside the device to walk the prototype: tiles open apps, rows open the next level, switches flip, dialogs commit.":"，深浅两套主题、带实时状态。没有逻辑栅格、没有缩放系数：图纸上的一像素就是屏上的一像素，图纸同时就是规格与构建步骤。在设备内点击即可走查原型：点磁贴打开应用、点行进入下一级、开关可切换、弹窗可确认。",
+/* side nav */
+"MANUAL":"手册","Screen library":"界面库","Screens":"界面","Version":"版本","Reference board":"参考板","Canvas":"画布","App formats":"应用格式","SCREEN LIBRARY":"界面库","SYSTEM":"系统","DEVICE":"设备","APPS":"应用","STATES":"状态",
+"Lock screen":"锁屏","Notification":"通知","Notifications":"通知","Recent apps":"最近应用",
+"Peripheral detail":"外设详情","Battery & power":"电池与电源","App detail":"应用详情",
+"WiFi password":"Wi-Fi 密码","Permission sheet":"权限弹窗","Destructive confirm":"危险操作确认",
+"Empty / error":"空态 / 错误","Installing":"安装中","Files":"文件","Calculator":"计算器",
+"AI assistant":"AI 助手","Store":"商店","Settings":"设置","Network":"网络","Peripherals":"外设",
+"Storage":"存储","About device":"关于设备","Display & theme":"显示与主题","Control center":"控制中心",
+"Overview":"概览","Architecture":"架构","Hardware · V1":"硬件 · V1","Peripheral system":"外设系统",
+"Dock bus (post-V1)":"Dock 总线（V1 之后）","Novum Pivot UI 1.0":"Novum Pivot UI 1.0","Screen library":"界面库",
+"App formats":"应用格式","Store & open source":"应用商店与开源","AI gateway":"AI 网关","Roadmap":"路线图","Bring-up":"上板调试",
+/* cover */
+"DESIGN MANUAL · V1.9":"设计手册 · V1.9","ESP32-S3 · 3.5″ 320×480 · 2026-12":"ESP32-S3 · 3.5″ 320×480 · 2026-12",
+"Product design manual · hardware · peripherals · interface":"产品设计手册 · 硬件 · 外设 · 界面",
+"one base, many devices.":"一套底座，多种设备。"
+};
+
+const ZH_SEC={
+s00:`
+      <div class="eyebrow">00 — 概览</div>
+      <h2>Novum Pivot OS 是什么</h2>
+      <p class="lead">Novum Pivot OS 不是掌机，不是 AI 工牌，也不是仪表盘。它是一个<b>终端底座</b>：一套固件基座，形态由两份描述文件决定 —— 板级配置与外设配置。改文件而不是改固件，同一套系统就能以口袋 PDA、桌面仪表、AI 工牌或传感节点的形态启动。</p>
+
+      <h3>0.1 产品定位</h3>
+      <div class="grid2">
+        <div class="tile"><div class="k">形态 01</div><h4>手持终端</h4><p>PDA、笔记、日程、手写、条码盘点。触摸优先，单手操作。</p></div>
+        <div class="tile"><div class="k">形态 02</div><h4>掌机</h4><p>小型掌机、街机合集、益智与休闲游戏，实体按键与摇杆。</p></div>
+        <div class="tile"><div class="k">形态 03</div><h4>桌面仪表</h4><p>时钟、计时器、天气面板、数据监视、桌面状态牌。长期供电。</p></div>
+        <div class="tile"><div class="k">形态 04</div><h4>AI 工牌</h4><p>语音问答、提示卡、身份展示、单键口袋助手。</p></div>
+        <div class="tile"><div class="k">形态 05</div><h4>创意设备</h4><p>传感节点、跳线面板、互动装置、教学套件。</p></div>
+        <div class="tile"><div class="k">形态 06</div><h4>由你定义</h4><p>组合屏幕、按键、音频与外设；写一份配置，它就是一块新板子。</p></div>
+      </div>
+
+      <h3>0.2 六条设计原则</h3>
+      <table>
+        <tr><th style="width:190px">原则</th><th>具体含义</th></tr>
+        <tr><td><b>快字优先，单一前台</b></td><td>开机快、启动应用快、唤醒快。同一时刻只有一个交互应用；后台只保留少量守护进程。</td></tr>
+        <tr><td><b>硬件解耦</b></td><td>两层描述：<code>board.json</code>（屏幕、触摸、音频、电源、按键、Dock）与 <code>peripheral.json</code>（协议、地址、供电轨）。</td></tr>
+        <tr><td><b>应用免烧写</b></td><td>应用是本地存储上的包：复制即安装，删除即卸载。商店下载永远不需要重编固件。</td></tr>
+        <tr><td><b>外设即插即用</b></td><td>Dock 热插拔、自动枚举、按需授权。应用面向逻辑外设 ID，而不是 I²C 地址或引脚。</td></tr>
+        <tr><td><b>AI 作为系统服务</b></td><td>统一的 AI 网关与提示词规范。应用调用豆包或通义；非开发者也能通过对话生成合规应用。</td></tr>
+        <tr><td><b>默认开放</b></td><td>内核、运行时、驱动与示例应用采用宽松许可。社区可以贡献板级配置、外设与驱动。</td></tr>
+      </table>
+
+      <h3>0.3 从 V0.1 到本手册的变化</h3>
+      <table>
+        <tr><th style="width:150px">方面</th><th>V0.1 白皮书</th><th>本手册（V1.9）</th></tr>
+        <tr><td>硬件</td><td>芯片对比与目标清单</td><td>V1 参考板定型到可画板：ESP32-S3 + 3.5″ 320×480，引脚表、电源轨、board.json、天线净空全部写明</td></tr>
+        <tr><td>外设</td><td>一句话带过按键、LED 与 GPIO</td><td>PAL 抽象、9 大类 / 60+ 型号、<code>peripheral.json</code>、热插拔枚举、功耗预算</td></tr>
+        <tr><td>扩展</td><td>无</td><td>V1 用五组排针；12 针 Dock 总线作为 V1 之后的方案保留</td></tr>
+        <tr><td>界面</td><td>用文字描述颜色、字体与网格</td><td>令牌化的 Novum Pivot UI 1.0，按 320 × 480 原生重排，配一套 30 屏、可切主题、可点击的界面库</td></tr>
+        <tr><td>应用</td><td>一种应用包</td><td>三条轨道：声明式轻应用、原生槽位镜像、云端应用</td></tr>
+        <tr><td>可落地性</td><td>方向性</td><td>每一章都以能直接粘进引擎的东西收尾：JSON、API 签名、尺寸、状态</td></tr>
+      </table>
+
+      <h3>0.4 与典型 AI 工牌对比</h3>
+      <table>
+        <tr><th style="width:190px">维度</th><th>典型 AI 工牌 / 卡片</th><th>Novum Pivot OS</th></tr>
+        <tr><td>功能载体</td><td>固件就是应用，换功能要重烧</td><td>固定固件 + 可安装的轻应用 / 原生包</td></tr>
+        <tr><td>依赖</td><td>通常需要手机 App 或 PC 后台</td><td>自包含：屏幕、触摸与网络都在设备上</td></tr>
+        <tr><td>硬件适配</td><td>锁死在一块板子上</td><td>板级配置 + 外设配置</td></tr>
+        <tr><td>扩展</td><td>闭合，没有标准口</td><td>五组排针即插即用；Dock 总线为下一阶段</td></tr>
+        <tr><td>生态</td><td>厂商锁定</td><td>开放商店，任何人都能发布与分叉</td></tr>
+        <tr><td>界面一致性</td><td>各厂商各造一套</td><td>统一的 LVGL 组件库与令牌，跨板通用</td></tr>
+      </table>
+
+      <h3>0.5 设计谱系</h3>
+      <ul>
+        <li><b>Palm：</b>单一前台、快速唤醒、独立应用包、笔优先交互、统一系统服务。</li>
+        <li><b>Symbian：</b>轻量、硬件覆盖广、对开发者友好、资源占用克制。</li>
+        <li><b>BlackBerry：</b>消息优先、稳定优先、输入高效。</li>
+        <li><b>Pocket PC / Windows Mobile：</b>一套 HAL、一套 API、跨硬件行为一致。</li>
+        <li><b>硬件社区：</b>Grove / Qwiic / micro:bit 的即插即用直觉，推到「一份配置就是一台设备」。</li>
+      </ul>
+      <div class="callout"><b>阅读顺序。</b>第 01–03 章讲机器本身，04 讲下一阶段的扩展，05 讲视觉语言，06 讲界面库，07 讲应用格式，08–10 讲软件与 AI 如何进场，11 讲怎么把系统落到板上。</div>
+`,
+s01:`
+      <div class="eyebrow">01 — 架构</div>
+      <h2>八层，一份契约</h2>
+      <p>最上层的 API 契约永不变。所有硬件差异都下沉到驱动、配置，以及本版新增的一层抽象：PAL。</p>
+
+      <div class="layers">
+        <div class="layer"><div class="nm">应用<span>.pva / .bin</span></div><div class="ds">默认是声明式轻应用，每帧都要算时用槽位里的原生镜像，手机才是屏幕时用云端应用。</div></div>
+        <div class="layer"><div class="nm">系统应用<span>预装</span></div><div class="ds">启动器、商店、AI 助手、设置、文件、外设 —— 与第三方使用同一套 API。</div></div>
+        <div class="layer"><div class="nm">应用管理器<span>沙箱</span></div><div class="ds">生命周期、资源回收、权限拦截、事件分发、退出时强制回收。</div></div>
+        <div class="layer"><div class="nm">AI 网关<span>服务</span></div><div class="ds">统一的 JS AI API 与提示词模板，覆盖豆包与通义：问答、转写、摘要、应用生成。</div></div>
+        <div class="layer"><div class="nm">系统服务<span>API v1.x</span></div><div class="ds">存储、网络、音频、时钟、电源、显示、输入、通知。Promise 化；没有引脚，没有寄存器。</div></div>
+        <div class="layer new"><div class="nm">PAL<span>V1 新增</span></div><div class="ds">外设注册与枚举、逻辑 ID、能力描述、热插拔事件、功耗预算、冲突仲裁、权限钩子。</div></div>
+        <div class="layer"><div class="nm">硬件描述<span>board.json</span></div><div class="ds">屏幕、触摸、编解码、背光、按键、IO 占用；外设挂载表、地址、供电轨；板型选择与参数注入。</div></div>
+        <div class="layer"><div class="nm">驱动<span>组件</span></div><div class="ds">LCD、触摸、I²S、SD、ADC、PMIC 与外设驱动 —— 按需注册、可裁剪、可扩展。</div></div>
+        <div class="layer"><div class="nm">基座<span>IDF + FreeRTOS</span></div><div class="ds">调度、队列、信号量、堆与 PSRAM 管理、中断、看门狗、睡眠与唤醒。</div></div>
+      </div>
+      <p>图形：<b>LVGL</b> 渲染所有表面 —— 窗口、控件、画布、字体。没有第二套工具包，没有每个应用自带渲染器。</p>
+
+      <h3>1.1 任务模型</h3>
+      <table>
+        <tr><th style="width:190px">任务类别</th><th>职责</th><th style="width:210px">预算</th></tr>
+        <tr><td><b>前台（独占）</b></td><td>启动器或当前应用独占屏幕与输入；退出即销毁其全部资源。</td><td>单实例</td></tr>
+        <tr><td><b>守护（少量）</b></td><td>RTC 闹钟、Wi-Fi 保活、SD 检测、外设轮询、AI 回调。不承担重业务逻辑。</td><td>4–6 个任务，栈合计 ≤ 120 KB</td></tr>
+      </table>
+      <p>刻意不支持多前台应用：这符合 ESP32 的内存现实，避免碎片，也让用户和应用作者的预期都稳定。</p>
+
+      <h3>1.2 内存与存储模型</h3>
+      <table>
+        <tr><th style="width:150px">介质</th><th>存放内容</th><th style="width:240px">V1 预算</th></tr>
+        <tr><td>内部 SRAM</td><td>服务、驱动、DMA 缓冲、Wi-Fi/BLE 协议栈</td><td>520 KB 总量；Wi-Fi 预留 ≥ 80 KB</td></tr>
+        <tr><td>PSRAM</td><td>画布缓冲、图片解码、运行时大对象</td><td><b>没有。</b>所有画布与图片逻辑按无 PSRAM 设计</td></tr>
+        <tr><td>Flash</td><td>固件、NVS、LittleFS 系统资源</td><td>4 MB：固件 ≤ 1.5 MB，资源 ≤ 1 MB</td></tr>
+        <tr><td>SD（FATFS）</td><td>应用仓库、私有数据、公共文件、录音</td><td>≥ 8 GB，Class 10 / A1</td></tr>
+      </table>
+      <p>应用资源从 SD 流式读取，从不整包预载。清单里声明 <code>min_psram_kb</code>；本板 PSRAM 为零，因此任何声明需要 PSRAM 的包在安装阶段就被拦下，并给出明确提示，而不是内存溢出崩溃。</p>
+
+      <h3>1.3 启动流程</h3>
+      <ol>
+        <li><b>上电</b> — 时钟、堆、看门狗、分区挂载。</li>
+        <li><b>板级配置</b> — 读取 <code>board.json</code>，初始化显示、触摸、背光、音频。</li>
+        <li><b>PAL 枚举</b> — 扫描 I²C / SPI 总线，挂载 <code>peripheral.json</code>，发布 <code>attach</code> 事件。</li>
+        <li><b>服务启动</b> — 存储、网络（延后）、时钟、通知、AI 网关。</li>
+        <li><b>启动器</b> — 冷启动 1.5 s 内出首帧。</li>
+      </ol>
+`,
+s02:`
+      <div class="eyebrow">02 — 硬件 · V1 参考板</div>
+      <h2>一块板子，按规格定下来</h2>
+      <p class="lead">V1 只有一块板：<b>ESP32-S3-WROOM-1-N16R8</b> 驱动一块 <b>3.5″ 320 × 480 IPS</b> 屏，走 8 位 8080 并口。这一章是可以直接交给画板工程师的规格书 —— 模块清单、引脚表、电源轨、PSRAM 内存账、天线规则，以及板级描述文件本身。每一行都是有数字支撑的决定，不是偏好。</p>
+
+      <h3>2.1 模块清单</h3>
+      <table>
+        <tr><th style="width:110px">模块</th><th style="width:200px">型号</th><th>对系统的含义</th></tr>
+        <tr><td>模组</td><td class="mono">ESP32-S3-WROOM-1-N16R8</td><td>双核 LX7 240 MHz，16 MB Flash，<b>8 MB Octal PSRAM</b>，Wi-Fi + BLE 5，原生 USB。选它就是为了 PSRAM：320 × 480 双缓冲、语音环形缓冲、原生应用镜像能同时放得下。</td></tr>
+        <tr><td>显示</td><td class="mono">ST7796U · 3.5″ IPS · 320 × 480</td><td>8 位 8080 并口 40 MHz，RGB565，350–500 nit。像素是 240 × 320 面板的 2.3 倍，而且总线跟得上。</td></tr>
+        <tr><td>触摸</td><td class="mono">GT911 · 五点电容</td><td>I²C 400 kHz，地址 0x5D。有五个点，滑动、双指缩放、边缘手势才有意义；单点会让整套手势词汇变成装饰。</td></tr>
+        <tr><td>USB</td><td class="mono">原生 USB · Type-C · GPIO19/20</td><td>不再需要 CH340。烧写、类 UF2 救砖、CDC 控制台一根线全包，而且这两个脚不占其他资源。</td></tr>
+        <tr><td>存储</td><td class="mono">microSD · SDIO 1 bit</td><td>应用卷。1 bit SDIO 比 SPI 少一个脚，吞吐还差不多翻倍。</td></tr>
+        <tr><td>音频</td><td class="mono">ES8311 + NS4150B + 双 MEMS 麦</td><td>语音是板载的，不是外挂模块：I²S 全双工进出。第 09 章默认这块板。</td></tr>
+        <tr><td>电源</td><td class="mono">AXP2101 · 3.7 V 2000 mAh</td><td>充电、电量计、可关断电源轨一颗搞定。电池界面终于能显示百分比，而不是电压。</td></tr>
+        <tr><td>扩展</td><td class="mono">2 × 5 pin 排针 · I²C Dock 触点</td><td>其余零碎 IO 全部挂在 PCA9554 扩展芯片后面，排针与 Dock 共用一条总线。</td></tr>
+      </table>
+
+      <h3>2.2 定型引脚表</h3>
+      <table>
+        <tr><th style="width:150px">信号</th><th style="width:110px">GPIO</th><th>说明</th></tr>
+        <tr><td>LCD D0–D7</td><td class="mono">4 5 6 7 15 16 17 18</td><td>8080 8 位数据。这八根放在模组同一侧，按总线走线。</td></tr>
+        <tr><td>LCD WR / CS / DC</td><td class="mono">21 / 47 / 48</td><td>WR 就是 40 MHz 的像素时钟。DC 仍是普通 GPIO。</td></tr>
+        <tr><td>屏 + 触摸复位</td><td class="mono">14</td><td>共用一个复位：屏复位同时复位触摸，触摸必须随后重新初始化。</td></tr>
+        <tr><td>背光</td><td class="mono">38</td><td>LEDC PWM，亮度滑杆绑这里。</td></tr>
+        <tr><td>I²C SDA / SCL</td><td class="mono">39 / 40</td><td>GT911、ES8311、PCA9554 共用一条总线。</td></tr>
+        <tr><td>触摸 INT</td><td class="mono">41</td><td>走中断，或由扩展芯片接管后按 50 Hz 轮询。</td></tr>
+        <tr><td>I²S BCLK / WS / DOUT / DIN</td><td class="mono">1 / 2 / 42 / 9</td><td>codec 侧。DIN 是麦克风通路 —— 早期套件从来没有过的余量。</td></tr>
+        <tr><td>SD CLK / CMD / D0</td><td class="mono">10 / 11 / 12</td><td>SDIO 1 bit。卡检测轮询，不单独接线。</td></tr>
+        <tr><td>按键 / 灯</td><td class="mono">0 / 8 / 13</td><td>BOOT 当硬件键，一颗用户键，一颗 RGB 灯 —— 最后三个空闲脚。</td></tr>
+        <tr><td>控制台</td><td class="mono">UART0 · 43 / 44 · 115200</td><td>留给产线治具，尽管 USB 上有同样的日志。</td></tr>
+      </table>
+      <div class="callout"><b>稀缺的是引脚，不是 Flash。</b> GPIO 33–37 归 Octal PSRAM，不可用；19/20 是 USB；0、3、45、46 是 strapping。屏占了十二个、音频占了四个之后，扩展芯片不是奢侈配置 —— 没有它，Dock 根本不存在。</div>
+
+      <h3>2.3 电源轨</h3>
+      <table>
+        <tr><th style="width:130px">电源轨</th><th style="width:130px">负载</th><th>设计含义</th></tr>
+        <tr><td class="mono">VBAT 3.7 V</td><td>电池</td><td>AXP2101 以 1 A 充电，电量经 I²C 读出；电池界面是读出来的，不是猜的。</td></tr>
+        <tr><td class="mono">3V3_SYS</td><td>模组 + 功放</td><td>至少按 1 A 设计：Wi-Fi 峰值 350 mA，屏背光 100 mA，功放瞬态 400 mA。</td></tr>
+        <tr><td class="mono">3V3_PANEL</td><td>屏 + 触摸</td><td>可关断，无线保持连接时系统可以把屏轨关掉。</td></tr>
+      </table>
+
+      <h3>2.4 8 MB PSRAM 换来了什么</h3>
+      <table>
+        <tr><th style="width:210px">占用方</th><th style="width:110px">预算</th><th>它取消了哪条限制</th></tr>
+        <tr><td>320 × 480 双帧缓冲</td><td class="mono">600 KB</td><td>不再分条渲染：整帧刷新加第二缓冲，滚动无撕裂。</td></tr>
+        <tr><td>LVGL 对象树</td><td class="mono">≤ 64 KB SRAM</td><td>两屏可以常驻，翻页不必推倒重建。</td></tr>
+        <tr><td>语音环形缓冲</td><td class="mono">512 KB</td><td>按下说话带预录，第一个字不会再丢。</td></tr>
+        <tr><td>轻应用堆</td><td class="mono">≤ 256 KB</td><td>声明式应用可以挂一千行的列表。</td></tr>
+        <tr><td>原生应用镜像</td><td class="mono">≤ 2 MB</td><td>游戏与画布应用从 SD 载入，不用重启进另一份固件。</td></tr>
+      </table>
+      <div class="callout"><b>对商店的含义。</b> <span class="mono">min_psram_kb</span> 在 V1 上不构成拒绝条件 —— 8 MB 放得下任何可安装的东西。字段仍然保留，是为了以后的档位和 P4 板沿用同一份清单格式。</div>
+
+      <h3>2.5 密度：原生 320 × 480，不做缩放</h3>
+      <p>屏就是 320 × 480，V1 直接在这张画布上设计：没有逻辑栅格，也没有 1.333 倍的渲染步骤。本手册里的每个数字都是 ST7796U 的物理像素 —— 第 06 章画出来的就是玻璃上看到的，53 px 的行就是 53 px 的玻璃，43 px 的热区就是一根手指按得准的尺寸，而不是换算过的承诺。</p>
+      <table>
+        <tr><th style="width:190px">层</th><th style="width:170px">值</th><th>为什么</th></tr>
+        <tr><td>设计画布</td><td class="mono">320 × 480</td><td>本手册所有规格的书写单位。</td></tr>
+        <tr><td>屏</td><td class="mono">320 × 480</td><td>ST7796U 原生，设计稿与玻璃 1:1。</td></tr>
+        <tr><td>缩放系数</td><td class="mono">1.0</td><td>不重采样、不出小数像素、边缘不闪。</td></tr>
+        <tr><td>密度套</td><td class="mono">4 列 · 行高 53</td><td>一套、30 屏。给数据密集应用的五列版是 V1.1 的可选项，不是第二条基准。</td></tr>
+      </table>
+      <p>这套色板的来源是项目起步时那些套件的界面，第 05 章把它记为历史而不是目标 —— V1 没有第二套外壳需要兼容。</p>
+
+      <h3>2.6 不能妥协的布局规则</h3>
+      <table>
+        <tr><th style="width:180px">规则</th><th>原因</th></tr>
+        <tr><td>天线净空 15 mm</td><td>模组天线下方不铺铜、不走线、不放电池。金属外壳必须换 -1U 外置天线版本。</td></tr>
+        <tr><td>模组正下方禁铺铜</td><td>天线区域属于净空；其余区域正常铺地无妨。</td></tr>
+        <tr><td>8080 总线走线</td><td>八根数据加 WR 走同一层，等长控制在 5 mm 内，总线与 I²S 之间加地回流。</td></tr>
+        <tr><td>strapping 脚</td><td>0、3、45、46 不能被任何上电拉偏的电路拖住；46 只能做输入。</td></tr>
+        <tr><td>LDO 余量</td><td>3V3_SYS 至少 1 A，模组旁 10 µF + 100 nF，功放单独一颗大电容。</td></tr>
+      </table>
+
+      <h3>2.7 board.json</h3>
+      <pre class="code">{
+  "board": "novum-pivot-v1-s3",
+  "tier": "standard",
+  "chip": "esp32s3",
+  "flash_mb": 16,
+  "psram_mb": 8,
+  "display": { "driver": "st7796", "bus": "i80", "bits": 8, "freq_mhz": 40,
+               "w": 320, "h": 480, "rotation": 0, "backlight": 38 },
+  "touch":   { "driver": "gt911", "bus": "i2c", "addr": "0x5D", "int": 41, "rst": 14 },
+  "audio":   { "codec": "es8311", "i2s": { "bclk": 1, "ws": 2, "dout": 42, "din": 9 } },
+  "storage": { "type": "sd", "bus": "sdio1", "clk": 10, "cmd": 11, "d0": 12 },
+  "power":   { "pmic": "axp2101", "battery_mah": 2000 },
+  "canvas":  { "native": [320, 480], "scale": 1.0 }
+}</pre>
+      <p>这是 V1 唯一发布的板级档位。文件之所以存在，是因为系统只读取硬件、从不针对硬件编译 —— 以后加板子是加一份档位，不是加一个分支。</p>
+
+      <h3>2.8 芯片矩阵</h3>
+      <table>
+        <tr><th>芯片</th><th>核心</th><th>PSRAM</th><th>状态</th></tr>
+        <tr><td class="mono">ESP32-S3</td><td>2 × LX7 240 MHz</td><td>8 MB Octal</td><td><b>V1 —— 唯一的一块板。</b>完整界面、语音、画布应用、原生槽位。</td></tr>
+        <tr><td class="mono">ESP32-P4</td><td>2 × RISC-V 400 MHz</td><td>16 MB 以上</td><td>路线图。480 × 800 及以上、摄像头、H.264；需再配 C6 无线。</td></tr>
+      </table>
+    `,
+s03:`
+      <div class="eyebrow">03 — 外设系统</div>
+      <h2>外设是资源，不是代码</h2>
+      <p class="lead">同一个 SHT30，在手持机、桌面仪表和传感节点上都是 <code>env.temp</code>。应用面向能力，PAL 负责接线。</p>
+
+      <h3>3.1 抽象</h3>
+      <pre><i>// app side — no addresses, no pins</i>
+<b>const</b> list = <b>await</b> periph.list();          <i>// [{id, name, caps, level}]</i>
+<b>const</b> env  = <b>await</b> periph.open(<b>"env.temp"</b>);
+<b>const</b> r    = <b>await</b> env.read();               <i>// {t: 23.4, rh: 48.2, at}</i>
+
+periph.on(<b>"attach"</b>, p =&gt; toast(<b>"Connected: "</b> + p.name));
+periph.on(<b>"detach"</b>, p =&gt; toast(<b>"Removed: "</b>   + p.name));
+
+<b>await</b> env.close();                              <i>// also forced on app exit</i></pre>
+      <p>所有方法都返回 Promise。失败时抛出结构化错误 <code>{ code, message, periph }</code>，其中 <code>code</code> 取值 <code>ENOENT / EBUSY / EACCES / EPOWER / EIO</code>。</p>
+
+      <h3>3.2 三种接入通道</h3>
+      <table>
+        <tr><th style="width:150px">通道</th><th>例子</th><th>如何描述</th></tr>
+        <tr><td><b>板载总线</b></td><td>焊死的屏幕、触摸、编解码、PMIC、RTC</td><td>在 <code>board.json</code> 中的静态条目，启动时初始化</td></tr>
+        <tr><td><b>排针 / Grove / Qwiic</b></td><td>板载五组排针、4 针 Grove、Qwiic I²C</td><td>启动与热插拔时枚举；产生 <code>attach</code> 事件</td></tr>
+        <tr><td><b>无线</b></td><td>BLE 传感器、Wi-Fi 设备、红外、2.4 GHz、LoRa</td><td>由系统服务代理；应用看到的仍是一个逻辑外设</td></tr>
+      </table>
+
+      <h3>3.3 支持矩阵（首版目标）</h3>
+      <p>状态：<b>●</b> 已量产 · <b>◐</b> 计划中 · <b>○</b> 社区。权限即应用必须在清单中声明的能力。</p>
+      <table>
+        <tr><th>类别</th><th>代表型号</th><th>总线</th><th>能力</th><th>权限</th><th>状态</th></tr>
+        <tr><td>显示</td><td>ST7789 / ST7796 / ILI9341 / GC9A01</td><td>SPI</td><td>135×240 – 480×320 彩色面板，圆屏 240×240</td><td class="mono">system</td><td>●</td></tr>
+        <tr><td>显示</td><td>SSD1306 / SSD1315 / GDEY029T94</td><td>I²C · SPI</td><td>128×64 单色 OLED，2.9″ 墨水屏局刷</td><td class="mono">system</td><td>● ◐</td></tr>
+        <tr><td>触摸 / 输入</td><td>FT6236 / GT911 / CST816 / XPT2046</td><td>I²C · SPI</td><td>电容单点/多点、电阻、笔输入</td><td class="mono">system</td><td>●</td></tr>
+        <tr><td>输入</td><td>EC11 编码器、五向摇杆、按键矩阵</td><td>GPIO · ADC</td><td>统一 <code>input.*</code> 按键事件</td><td class="mono">—</td><td>●</td></tr>
+        <tr><td>音频</td><td>ES8311 / ES8388 / PCM5102 / MAX98357</td><td>I²S</td><td>播放、录音、AEC 参考</td><td class="mono">audio</td><td>●</td></tr>
+        <tr><td>音频</td><td>INMP441、PDM 麦克风</td><td>I²S</td><td>数字麦克风</td><td class="mono">mic</td><td>●</td></tr>
+        <tr><td>传感器</td><td>SHT30 / BME280 / AHT20</td><td>I²C</td><td>温度、湿度、气压</td><td class="mono">sensor.env</td><td>●</td></tr>
+        <tr><td>传感器</td><td>MPU6050 / QMI8658 / VL53L0X / MAX30102</td><td>I²C</td><td>运动、测距、心率 / 血氧</td><td class="mono">sensor.motion</td><td>◐</td></tr>
+        <tr><td>通信</td><td>RC522 / PN532</td><td>SPI · I²C</td><td>NFC、门禁、工牌签到</td><td class="mono">periph.nfc</td><td>◐</td></tr>
+        <tr><td>通信</td><td>SX1262 / NRF24L01 / 433 MHz</td><td>SPI · GPIO</td><td>LoRa、2.4 GHz、遥控</td><td class="mono">periph.rf</td><td>◐</td></tr>
+        <tr><td>通信</td><td>MAX485 / MCP2515 / 红外</td><td>UART · SPI</td><td>RS485、CAN、红外</td><td class="mono">periph.bus</td><td>◐</td></tr>
+        <tr><td>执行器</td><td>WS2812 / SK6812</td><td>RMT</td><td>灯带、状态指示</td><td class="mono">periph.led</td><td>●</td></tr>
+        <tr><td>执行器</td><td>SG90、步进 + 驱动、继电器</td><td>PWM · GPIO</td><td>舵机、云台、开关</td><td class="mono">periph.actuator</td><td>●</td></tr>
+        <tr><td>执行器</td><td>有源蜂鸣器、振动马达</td><td>GPIO · PWM</td><td>提示音、触感</td><td class="mono">periph.buzzer</td><td>●</td></tr>
+        <tr><td>存储</td><td>microSD、AT24C32、SPI Flash</td><td>SDIO · SPI · I²C</td><td>应用仓库、配置备份</td><td class="mono">storage</td><td>●</td></tr>
+        <tr><td>身份</td><td>RC522 卡、AS608 指纹</td><td>SPI · UART</td><td>身份、考勤</td><td class="mono">periph.id</td><td>◐</td></tr>
+      </table>
+
+      <h3>3.4 外设配置</h3>
+      <pre>{
+  <b>"id"</b>: <b>"env.sht30"</b>,
+  <b>"name"</b>: <b>"SHT30 Temp/Humidity"</b>,
+  <b>"driver"</b>: <b>"sht3x"</b>,
+  <b>"bus"</b>: <b>"i2c"</b>, <b>"addr"</b>: <b>"0x44"</b>,
+  <b>"caps"</b>: [<b>"read.env"</b>, <b>"poll.2hz"</b>],
+  <b>"power"</b>: { <b>"rail"</b>: <b>"3v3"</b>, <b>"ma_peak"</b>: 1.5 },
+  <b>"identity"</b>: { <b>"method"</b>: <b>"addr"</b>, <b>"value"</b>: <b>"0x44"</b> },
+  <b>"level"</b>: <b>"L3"</b>
+}</pre>
+
+      <h3>3.5 功耗预算与权限</h3>
+      <p>每个打开的外设都会占用其供电轨预算。当 3V3 排针轨将超过 500 mA 时，PAL 以 <code>EPOWER</code> 拒绝打开，并指出当前占用者。5V 默认关闭，仅在预算允许时打开。权限在 <code>open()</code> 时校验，而不是 <code>list()</code>，所以界面可以先枚举设备，再向用户要授权。</p>
+
+      <h3>3.6 外设等级</h3>
+      <table>
+        <tr><th style="width:90px">等级</th><th>含义</th><th>呈现方式</th></tr>
+        <tr><td><b>L3</b></td><td>官方模块，驱动进主线，API 完整</td><td>设置与商店里的「官方」标记</td></tr>
+        <tr><td><b>L2</b></td><td>社区验证，缺少次要能力</td><td>「已验证」，并列出缺失能力</td></tr>
+        <tr><td><b>L1</b></td><td>基础读写，无中断、无校准</td><td>「基础」，建议实验性使用</td></tr>
+        <tr><td><b>L0</b></td><td>仅能检测到，不可用</td><td>置灰，应用无法打开</td></tr>
+      </table>
+`,
+s04:`
+      <div class="eyebrow">04 — Dock 总线 · V1 之后</div>
+      <h2>让生态成立的 12 根针</h2>
+      <p class="lead">Grove 不够（只有一条总线、没有身份识别）。Qwiic 只覆盖 I²C。裸排针对消费用户不安全。Novum Pivot 定义一条低成本 12 针总线：电源、三条总线与身份识别，走一根扁平线。V1 使用板载五组排针，本章是下一阶段的方案。</p>
+
+      <h3>4.1 引脚定义</h3>
+      <table>
+        <tr><th style="width:60px">针</th><th style="width:130px">名称</th><th style="width:130px">方向</th><th>说明</th></tr>
+        <tr><td class="mono">1</td><td class="mono">3V3</td><td>输出</td><td>扩展供电轨，限流 500 mA，PTC + TVS</td></tr>
+        <tr><td class="mono">2</td><td class="mono">5V</td><td>输入 / 输出</td><td>由系统按预算开启，默认关闭</td></tr>
+        <tr><td class="mono">3</td><td class="mono">GND</td><td>—</td><td>加宽触点，先接触、后断开</td></tr>
+        <tr><td class="mono">4</td><td class="mono">SDA</td><td>双向</td><td>I²C 数据，板上 4.7 kΩ 上拉</td></tr>
+        <tr><td class="mono">5</td><td class="mono">SCL</td><td>输出</td><td>I²C 时钟，100 / 400 kHz</td></tr>
+        <tr><td class="mono">6</td><td class="mono">UART_TX</td><td>输出</td><td>接模块 RX</td></tr>
+        <tr><td class="mono">7</td><td class="mono">UART_RX</td><td>输入</td><td>接模块 TX</td></tr>
+        <tr><td class="mono">8</td><td class="mono">SPI_CS</td><td>输出</td><td>片选，可复用为 GPIO</td></tr>
+        <tr><td class="mono">9</td><td class="mono">SPI_SCK</td><td>输出</td><td>时钟，可复用为 PWM</td></tr>
+        <tr><td class="mono">10</td><td class="mono">SPI_MOSI</td><td>输出</td><td>数据输出</td></tr>
+        <tr><td class="mono">11</td><td class="mono">SPI_MISO</td><td>输入</td><td>数据输入</td></tr>
+        <tr><td class="mono">12</td><td class="mono">ID / INT</td><td>模拟输入</td><td>接入时读取 ID 电阻，同时兼作中断线</td></tr>
+      </table>
+
+      <h3>4.2 电阻身份识别</h3>
+      <p>接入时引脚 12 由 ADC 分压采样。每个模块带一颗 1% 电阻；得到的编码在任何总线通信之前就决定了驱动。未知编码回退为通用「GPIO 模块」描述，所以不会因为缺驱动而变砖。</p>
+      <table>
+        <tr><th style="width:150px">编码</th><th>电阻</th><th>类别</th></tr>
+        <tr><td class="mono">0x01–0x0F</td><td>1 kΩ–4.7 kΩ</td><td>传感器（I²C）</td></tr>
+        <tr><td class="mono">0x10–0x1F</td><td>5.6 kΩ–10 kΩ</td><td>执行器（PWM / RMT）</td></tr>
+        <tr><td class="mono">0x20–0x2F</td><td>12 kΩ–22 kΩ</td><td>通信（SPI / UART）</td></tr>
+        <tr><td class="mono">0x30+</td><td>27 kΩ 及以上</td><td>存储与厂商保留段</td></tr>
+      </table>
+
+      <h3>4.3 电气与结构</h3>
+      <ul>
+        <li><b>防呆</b>：外壳不对称，插头只能一个方向进入；反插在物理上不可能。</li>
+        <li><b>热插拔</b>：GND 先接触、最后断开；3V3 限流并软启动，以承受插入电弧。</li>
+        <li><b>保护</b>：电源轨上 PTC 加 TVS，ID 上串电阻，每根信号都有 ESD 二极管。</li>
+        <li><b>线材</b>：12 芯扁平线，0.5 mm 间距，全速 SPI 时长度 ≤ 300 mm。</li>
+      </ul>
+
+      <h3>4.4 转接</h3>
+      <table>
+        <tr><th style="width:150px">转接件</th><th>行为</th></tr>
+        <tr><td>Dock → Grove（4 针）</td><td>映射 3V3 / GND / SDA / SCL；作为无 ID 的 I²C 模块枚举。</td></tr>
+        <tr><td>Dock → Qwiic</td><td>同样的 I²C 映射，JST-SH 外壳；由受限的 3V3 轨供电。</td></tr>
+        <tr><td>Dock 分线器</td><td>一个外壳四个槽位，各自独立采样 ID，每个 125 mA 预算。</td></tr>
+      </table>
+
+      <h3>4.5 预算算例</h3>
+      <table>
+        <tr><th>项目</th><th style="width:110px">峰值</th><th>说明</th></tr>
+        <tr><td>SHT30</td><td class="mono">1.5 mA</td><td>2 Hz 连续轮询</td></tr>
+        <tr><td>WS2812 × 8</td><td class="mono">5V（受控）480 mA</td><td>全白满亮度</td></tr>
+        <tr><td>SG90 × 2</td><td class="mono">5V 外部 1.4 A</td><td>必须外部供电，供电轨会拒绝</td></tr>
+        <tr><td>RC522</td><td class="mono">26 mA</td><td>上电，空闲轮询</td></tr>
+        <tr><td>3V3 合计</td><td class="mono">≈ 28 mA</td><td>远在 500 mA 限制之内</td></tr>
+      </table>
+      <div class="callout"><b>设计意图。</b>手持机绝不该因为有人插了个舵机就掉电重启。供电轨拒绝、界面解释，应用收到的是 <code>EPOWER</code>，而不是复位。</div>
+`,
+s05:`
+      <div class="eyebrow">05 — Novum Pivot UI 1.0</div>
+      <h2>视觉语言</h2>
+      <p class="lead">小屏不是缩小的桌面。Novum Pivot UI 是为 240–480 px 宽的玻璃、一根拇指和零耐心而造：每样东西要么是一个动作、一个状态，要么是一个你专程来读的数字。</p>
+
+      <h3>5.1 五条原则</h3>
+      <table>
+        <tr><th style="width:250px">原则</th><th>落地方式</th></tr>
+        <tr><td><b>一屏一决断</b></td><td>每个界面只回答一个问题。设置页绝不要把设备状态和应用配置混在一起。</td></tr>
+        <tr><td><b>信息先于装饰</b></td><td>文字背后不加渐变，标签下方不加投影，插图不能把控件挤出屏幕。</td></tr>
+        <tr><td><b>拇指可及</b></td><td>主要动作放在玻璃下 40% 以内；危险动作绝不占用拇指停留位。</td></tr>
+        <tr><td><b>状态可见</b></td><td>每个开关、标签与行都要用文字或形状表达状态，不能只靠颜色。</td></tr>
+        <tr><td><b>动效用于解释</b></td><td>进入与状态变化用 120–180 ms；不做循环动画，不做视差。</td></tr>
+      </table>
+
+      <h3>5.2 颜色令牌</h3>
+            <div class="sw-grid">
+        <div class="sw"><div class="c" style="background:#3FB6A8"></div><div class="l"><b>强调</b><span>#3FB6A8</span></div></div>
+        <div class="sw"><div class="c" style="background:#57D6C4"></div><div class="l"><b>强调高亮</b><span>#57D6C4</span></div></div>
+        <div class="sw"><div class="c" style="background:#5B8DEF"></div><div class="l"><b>信息</b><span>#5B8DEF</span></div></div>
+        <div class="sw"><div class="c" style="background:#E0A458"></div><div class="l"><b>警示</b><span>#E0A458</span></div></div>
+        <div class="sw"><div class="c" style="background:#E06868"></div><div class="l"><b>危险</b><span>#E06868</span></div></div>
+        <div class="sw"><div class="c" style="background:#4FD08A"></div><div class="l"><b>成功</b><span>#4FD08A</span></div></div>
+        <div class="sw"><div class="c" style="background:#0E1116"></div><div class="l"><b>画布 · 深</b><span>#0E1116</span></div></div>
+        <div class="sw"><div class="c" style="background:#151C24"></div><div class="l"><b>面板 · 深</b><span>#151C24</span></div></div>
+        <div class="sw"><div class="c" style="background:#1C2632"></div><div class="l"><b>浮层 · 深</b><span>#1C2632</span></div></div>
+        <div class="sw"><div class="c" style="background:#263140"></div><div class="l"><b>细线 · 深</b><span>#263140</span></div></div>
+        <div class="sw"><div class="c" style="background:#F4F6F5"></div><div class="l"><b>画布 · 浅</b><span>#F4F6F5</span></div></div>
+        <div class="sw"><div class="c" style="background:#0E8C7E"></div><div class="l"><b>强调 · 浅</b><span>#0E8C7E</span></div></div>
+      </div>
+      <p>十二个令牌覆盖全部系统。深色是默认；浅色是完整重映射，不是滤镜。深色文字：#E6EDF3 主、#9AA7B4 次、#6B7785 三级；浅色：#14181C / #5A666C / #8A9599。强调色从不用于正文；危险色从不用于装饰。</p>
+
+      <h3>5.3 字阶</h3>
+      <div class="typescale">
+        <div><span class="s">37 / 40</span><span style="font-size:30px;font-weight:650;letter-spacing:-.02em">表盘与主数字</span></div>
+        <div><span class="s">25 / 29</span><span style="font-size:22px;font-weight:650">详情读数、单值</span></div>
+        <div><span class="s">17 / 21</span><span style="font-size:17px;font-weight:600">界面标题、行标题</span></div>
+        <div><span class="s">15 / 20</span><span style="font-size:15px">正文、弹窗文字</span></div>
+        <div><span class="s">12 / 17</span><span style="font-size:14px;color:var(--ink2)">次行、提示</span></div>
+        <div><span class="s">11.5 / 16</span><span style="font-size:12.5px;color:var(--ink3)">标签、芯片、图例</span></div>
+      </div>
+      <p>只用一个字族：系统无衬线体。数字用等宽表格字形，表盘与计数器跳动时不抖。中文与西文共享同一套度量，行内不切换字体。</p>
+
+      <h3>5.4 间距、圆角、图标</h3>
+      <ul>
+        <li><b>4 pt 栅格。</b>所有间距都是 4 的倍数：4 / 8 / 12 / 16 / 24。320 × 480 的 V1 面板行高 53，240 宽的旧屏 45，480 宽 61。</li>
+        <li><b>圆角。</b>行与卡片 9，应用磁贴 12，抽屉 14，胶囊 999。</li>
+        <li><b>图标。</b>24 px 网格，1.6 px 描边，圆端，除状态点外不填充。图标加文字；只有底部栏允许纯图标。</li>
+        <li><b>触摸。</b>V1 最小点击区 43 × 43，480 宽屏 53 × 53；相邻目标间留 11 px 死区。</li>
+      </ul>
+
+      <h3>5.5 动效</h3>
+      <table>
+        <tr><th>转场</th><th style="width:150px">时长</th><th>曲线</th></tr>
+        <tr><td>界面推入 / 弹出</td><td class="mono">160 ms</td><td>缓出，水平位移 12 px</td></tr>
+        <tr><td>抽屉 / 弹窗</td><td class="mono">180 ms</td><td>缓出，上浮 8 px 加遮罩淡入</td></tr>
+        <tr><td>开关、芯片、选中</td><td class="mono">120 ms</td><td>线性变色，滑块位移 2 px</td></tr>
+        <tr><td>轻提示</td><td class="mono">140 ms 进 / 160 ms 出</td><td>淡入并上浮 6 px，停留 1.8 s</td></tr>
+      </table>
+      <p>整帧刷新期间不运行动画；在单核 C3 上动效退化为交叉淡化。</p>
+
+      <h3>5.6 断点与安全区</h3>
+      <table>
+        <tr><th style="width:130px">断点</th><th>典型玻璃</th><th style="width:70px">栅格</th><th>布局变化</th></tr>
+        <tr><td class="mono">MD 320×480</td><td><b>V1 · 3.5″ 屏</b></td><td>4 列</td><td>4 列图标、行高 53、状态栏 26、导航 45、Dock 51</td></tr>
+        <tr><td class="mono">XS 240×320</td><td>2.8″ 旧屏（历史）</td><td>4 列</td><td>3 列图标、行高 40、状态栏 20、导航 34、Dock 38</td></tr>
+        <tr><td class="mono">SM 480×480</td><td>4″ 圆屏 / 方屏</td><td>6 列</td><td>5 列图标、24 px 圆弧安全边距</td></tr>
+        <tr><td class="mono">LG 480×800</td><td>4″–5″ / P4</td><td>8 列</td><td>设置变两栏，侧边导航固定</td></tr>
+      </table>
+      <p>V1 安全区：<b>26 px</b> 状态栏、<b>45 px</b> 导航栏、<b>51 px</b> Dock、<b>11 px</b> 侧边距。圆屏上每个可交互元素都必须落在内切圆内。</p>
+
+      <h3>5.7 主题与无障碍</h3>
+      <table>
+        <tr><th style="width:130px">主题</th><th>用途</th><th>要点</th></tr>
+        <tr><td><b>深色</b>（默认）</td><td>夜间阅读、掌机、仪表</td><td>画布 #0E1116，对比度 ≥ 7:1</td></tr>
+        <tr><td><b>浅色</b></td><td>白天、办公、类印刷</td><td>画布 #F4F6F5，面板 #FFFFFF，细线 #D8DFE2</td></tr>
+        <tr><td><b>高光</b></td><td>户外</td><td>不用半透明，字重加重，强调色加深至 #0E8C7E</td></tr>
+      </table>
+      <ul>
+        <li><b>三种等价输入</b>：触摸、笔、按键加摇杆。每个功能都必须能仅用按键到达，焦点环 2 px。</li>
+        <li><b>笔</b>：完整的下 / 移 / 上事件，书写区内不劫持滚动，支持时显示悬停点。</li>
+        <li><b>文字大小</b>：100 / 115 / 130 %，按断点重排，绝不裁切。</li>
+        <li><b>颜色从不是唯一信号</b>：状态同时由图标或文字承载。</li>
+        <li><b>声音与触感</b>：成功一短、失败两短、警示三短。</li>
+      </ul>
+`,
+s07:`
+      <div class="eyebrow">07 — 应用</div>
+      <h2>三条轨，一个商店</h2>
+      <p class="lead">在 520 KB SRAM、4 MB Flash 的板子上，一种格式既服务不了 14 KB 的计时器，也服务不了 60 fps 的游戏。所以 V1 定义三条应用轨：<b>轻应用</b>（声明式，任何时候都能装）、<b>原生应用</b>（槽位里的完整固件镜像）、<b>云端应用</b>（手机渲染，板子报告）。轨道是清单里的一个字段，不是约定。</p>
+
+      <h3>7.1 Track L · 轻应用 — <span class="mono">.pva</span></h3>
+      <p>轻应用是一份 JSON 文档：界面树、数据绑定、事件处理与权限列表。常驻运行时用第 06 章的 LVGL 组件渲染它，于是每个轻应用都自带系统观感，自己一个像素都不用带。</p>
+      <pre>{
+  <b>"id"</b>: "com.novumpivot.envpanel",
+  <b>"track"</b>: "light",
+  <b>"version"</b>: "0.9.2",
+  <b>"screens"</b>: [ { "title": "Environment", "rows": [ <i>…</i> ] } ],
+  <b>"needs"</b>: [ { "cap": "sensor.temp", "id": "sht30" } ],
+  <b>"limits"</b>: { "heap_kb": 48, "fps": 0 }
+}</pre>
+      <ul>
+        <li><b>体积。</b>2–30 KB；安装就是复制文件，远不到一秒。</li>
+        <li><b>绝不逐帧。</b>处理函数只在事件时运行；动画是声明式的（淡入、滑动），由运行时执行。</li>
+        <li><b>能力，而非驱动。</b><span class="mono">cap</span> 字符串由 PAL 解析；应用永远看不到地址或引脚。</li>
+        <li><b>可审阅。</b>包是纯文本，商店能直接 diff，模型也能安全地生成它。</li>
+      </ul>
+
+      <h3>7.2 Track N · 原生应用 — <span class="mono">.bin</span></h3>
+      <p>原生应用是一份完整的应用镜像，被烧进槽位并由加载器启动。运行期间它独占 CPU、屏幕与所有驱动 —— 这正是游戏或编解码需要的，也正因如此它无法与别的东西共享设备。</p>
+      <table>
+        <tr><th style="width:150px">属性</th><th>V1 行为</th></tr>
+        <tr><td>安装</td><td>拷到 SD 上的 <span class="mono">/apps/*.bin</span>，或从本地网页推送；加载器写入槽位并重启。</td></tr>
+        <tr><td>并发</td><td>同一时刻只有一个原生应用。切换是重启，不是任务切换。</td></tr>
+        <tr><td>槽位</td><td>默认分区表一个 1.5 MB 槽位；自定义分区表可两个 1.2 MB 槽位。</td></tr>
+        <tr><td>权限</td><td>不强制 —— 镜像可以直接碰硬件。商店用审核加签名发布者密钥来补偿。</td></tr>
+        <tr><td>数据</td><td>状态存在 SD 上；除非它主动要求，系统卷不会被触碰。</td></tr>
+      </table>
+      <div class="callout"><b>这是行业默认做法，不是偷懒。</b>M5Stack 的 Cardputer ADV 跑的就是这个模型 —— <span class="mono">.bin</span> 放在 SD 上、由启动器写入 Flash、同一时刻只驻留一个应用 —— FoloToy 的 AI Passport 则是每个玩法装一整份固件，好一点也就几个槽位。Novum Pivot 加入 Track L，让大多数小工具不必付这个代价。</div>
+
+      <h3>7.3 Track C · 云端应用 — <span class="mono">.link</span></h3>
+      <p>有些界面不该出现在 2.8″ 面板上：地图、长文档、相机预览、生成图片。云端应用只带一份 1 KB 清单；板子渲染一行状态与一个二维码，界面活在手机浏览器里。</p>
+
+      <h3>7.4 如何选轨</h3>
+      <table>
+        <tr><th style="width:230px">如果应用……</th><th style="width:64px">轨道</th><th>原因</th></tr>
+        <tr><td>展示列表、表单、读数、设置</td><td class="mono">L</td><td>塞进 64 KB，秒装，可作为文本审阅。</td></tr>
+        <tr><td>每帧都在动、放音频、跑游戏循环</td><td class="mono">N</td><td>需要整台机器；接受重启代价。</td></tr>
+        <tr><td>需要大画布或键盘</td><td class="mono">C</td><td>手机两样都有。</td></tr>
+        <tr><td>需要端侧推理</td><td>—</td><td>V1 硬件不提供：走 AI 网关或 Track C。</td></tr>
+      </table>
+
+      <h3>7.5 生命周期与沙箱</h3>
+      <ol>
+        <li><b>安装</b> — 签名校验、清单解析、体积与 <span class="mono">min_psram_kb</span> 按板级配置比对。</li>
+        <li><b>启动</b> — L 分配 64 KB 区域并绑定能力；N 交接给槽位镜像。</li>
+        <li><b>运行</b> — 单一前台应用；守护进程维持时钟、网络与外设轮询。</li>
+        <li><b>退出</b> — 释放区域、归还能力，它占用的模块回到池中。</li>
+        <li><b>卸载</b> — 删除包与私有数据；共享文件绝不悄悄动。</li>
+      </ol>
+`,
+s08:`
+      <div class="eyebrow">08 — 商店与开源</div>
+      <h2>不需要构建服务器的发布</h2>
+      <p>商店是一个静态索引加签名包。开发者上传一个 <code>.pva</code> 或 <code>.bin</code>，声明支持的板子，设备在本地解析兼容性。</p>
+
+      <h3>8.1 审核清单</h3>
+      <table>
+        <tr><th style="width:150px">关卡</th><th>检查内容</th></tr>
+        <tr><td><b>清单</b></td><td>ID 唯一、API 版本、声明权限与实际调用一致。</td></tr>
+        <tr><td><b>签名</b></td><td>SHA-256 匹配；发布者密钥可选，但「已验证」标记必须有。</td></tr>
+        <tr><td><b>体积</b></td><td>包 ≤ 8 MB，资源已压缩，无未使用字体。</td></tr>
+        <tr><td><b>启动与退出</b></td><td>在最低支持的板子上干净启动与退出；不得滥用唤醒锁。</td></tr>
+        <tr><td><b>内容</b></td><td>声明许可；素材为原创、CC0 或已正确署名。</td></tr>
+      </table>
+
+      <h3>8.2 许可与等级</h3>
+      <p>系统代码为 MIT。应用可以闭源，但任何源自示例的东西必须保持开源。商店标记沿用板子与外设同一套 L0–L3 尺度，用户对万事万物只需学一套词汇。</p>
+
+      <h3>8.3 无网络安装</h3>
+      <p>任何包都能从 PC 拷到 <code>/sd/apps</code>。启动器挂载时索引该目录；商店是便利，不是依赖。这才让平台在教室与工厂里真的能用。</p>
+`,
+s09:`
+      <div class="eyebrow">09 — AI 网关</div>
+      <h2>一套 API，多个模型</h2>
+      <p class="lead">网关把豆包与通义规整到同一种调用形状，提示词放在带版本的模板文件里，断网时退化为端侧规则引擎。在 V1 硬件上所有模型调用都是远程的 —— ESP32 没有 PSRAM，不存在本地推理层；离线由规则引擎兜底。</p>
+
+      <h3>9.1 调用形状</h3>
+      <pre><b>const</b> a = <b>await</b> ai.ask({
+  <b>prompt</b>: <b>"prompt.summarise.v2"</b>,      <i>// template id, not raw text</i>
+  <b>vars</b>:   { <b>text</b>: transcript, <b>lang</b>: <b>"en"</b> },
+  <b>stream</b>: true,
+  <b>onToken</b>: t =&gt; ui.append(t)
+});
+<i>// → { text, usage, model, cached }</i></pre>
+
+      <h3>9.2 模板与限额</h3>
+      <ul>
+        <li>模板是带槽位的纯 JSON；系统自带十个，应用可在自己的命名空间下追加。</li>
+        <li>每个应用每日的请求预算在清单中声明；网关强制执行，并在设置里报告用量。</li>
+        <li>音频走 <code>ai.transcribe()</code>，16 kHz 单声道、30 s 分片，并用端侧 VAD 避免上传静音。</li>
+        <li>「离线」开关打开时什么都不发；界面必须在第一个 token 之前就显示该状态。</li>
+      </ul>
+
+      <h3>9.3 用一句话生成应用</h3>
+      <p>网关可以从一句话生成一整套 <code>.pva</code> 骨架。生成的包必须通过与人工提交相同的清单与权限检查；用户在安装前就能看到权限列表，而不是之后。</p>
+      <div class="callout"><b>护栏。</b>模型输出按不可信输入处理：不自动授权、不允许后台联网，并在包上显示可见的「已生成」标记。</div>
+`,
+s10:`
+      <div class="eyebrow">10 — 路线图</div>
+      <h2>按什么顺序交付什么</h2>
+      <table>
+        <tr><th style="width:70px">里程</th><th>范围</th><th>出口条件</th></tr>
+        <tr><td class="mono">M1</td><td>内核、LVGL 外壳、V1 上的启动器</td><td>1.5 s 进入启动器；30 屏在 V1 屏上深浅两套都渲染正常</td></tr>
+        <tr><td class="mono">M2</td><td>服务、应用沙箱、笔记与文件</td><td>从 SD 安装、启动、退出、卸载应用，无需重启</td></tr>
+        <tr><td class="mono">M3</td><td>I²C / SPI 排针上的 PAL，前三个模块</td><td>SHT30、WS2812 与 RC522 按地址枚举，能力字符串正确</td></tr>
+        <tr><td class="mono">M4</td><td>商店、签名、权限</td><td>签名包可安装；被拒权限有解释，而不是静默忽略</td></tr>
+        <tr><td class="mono">M5</td><td>AI 网关、经 I²S 麦克风模块的语音</td><td>Wi-Fi 下按住说话 3 s 内得到回答；离线状态可见</td></tr>
+        <tr><td class="mono">M6</td><td>P4 板 + C6 无线</td><td>480 × 800 及以上、摄像头、H.264；该密度下的第二套界面</td></tr>
+      </table>
+
+      <h3>10.1 版本记录</h3>
+      <table>
+        <tr><th style="width:80px">版本</th><th>变更</th></tr>
+        <tr><td class="mono">V0.1</td><td>白皮书：定位、架构、芯片对比、文字化界面规则。</td></tr>
+        <tr><td class="mono">V0.2</td><td>硬件参考设计、PAL、Dock 总线、UI 1.0、六屏。</td></tr>
+        <tr><td class="mono">V1.0</td><td>白皮书与界面规范合并，22 屏界面库，纯英文版。</td></tr>
+        <tr><td class="mono">V1.1</td><td>围绕 N-28 板重做：240 × 320 基准、三种应用格式、硬件章按原理图重写。</td></tr>
+        <tr><td class="mono">V1.2</td><td>中英双语，可在页面内切换；界面文案与章节正文全部双语。</td></tr>
+        <tr><td class="mono">V1.4</td><td>硬件单基线：板子就叫 <b>V1</b> —— ESP32-S3-WROOM-1-N16R8 + 3.5″ 320×480，不再有第二档与可选屏。第 11 章重写为唯一一套上板顺序，外加五条首次上电风险。</td></tr>
+        <tr><td class="mono">V1.5</td><td>全部界面规格改为屏的 <b>原生 320 × 480</b>：取消 240 × 320 逻辑栅格与 1.333 倍渲染，22 屏逐屏重算（行高 53、状态栏 26、导航 45、Dock 51、边距 11、最小热区 43），字阶上调为 37 / 25 / 17 / 15 / 12 / 11.5，<code>board.json</code> 的 <code>canvas</code> 改为 <code>native [320, 480]</code>。</td></tr>
+        <tr><td class="mono">V1.6</td><td>标识换成 <b>N + P</b> 图形，用于封面与侧栏；标志以透明 PNG 承载，直接压在纸面上，不加底板。</td></tr>
+        <tr><td class="mono">V1.7</td><td>产品全量更名为 <b>Novum Pivot OS</b> —— 标题、封面、侧栏、页脚、屏内文案、板级 id <code>novum-pivot-v1-s3</code> 与包命名空间一并改；原名存在商标风险。</td></tr>
+        <tr><td class="mono">V1.9</td><td>界面库补进八个常用应用 —— <b>天气、时钟、笔记、音乐、日历、任务、录音、计时器</b>，全部按原生 320 × 480 绘制并各配规格卡，界面库共 30 屏。</td></tr>
+        <tr><td class="mono">V1.9</td><td>视觉体系重做：编辑级字号阶梯、发丝分隔线、柔投影卡片、带舞台的设备外框、章节巨型底纹数字、顶部阅读进度与完整移动端适配；总览网格内的中文标题也随全页一起翻译。</td></tr>
+        <tr><td class="mono">V1.3</td><td>参考板定型：ESP32-S3-WROOM-1-N16R8 + 3.5″ 320×480 IPS，8 位 8080 并口，引脚表、8 MB PSRAM 内存账、天线规则与 board.json 全部落地。逻辑栅格仍为 240×320，按 1.333 倍渲染。</td></tr>
+      </table>
+
+      <h3>10.2 待解问题</h3>
+      <ul>
+        <li>最小工牌上的 Dock 槽位数：一个可能就够，而它会改变外壳。</li>
+        <li>商店是否应把包元数据缓存到 SD，以便离线浏览。</li>
+        <li>P4 的伴生无线：SDIO 接 C6，还是同一块 PCB 上固定模组。</li>
+        <li>笔压感：只有当 3.5″ 面板升级为主动笔数字化仪时才相关。</li>
+        <li>本板只有一颗 RGB LED，通知与充电状态如何在不加硬件的前提下分开表达。</li>
+      </ul>
+`,
+s11:`
+      <div class="eyebrow">11 — 上板调试</div>
+      <h2>从原理图到第一次开机</h2>
+      <p class="lead">第 02 章定义这块板；这一章讲系统怎样真正落到板上 —— 五个有序步骤，每一步都有可以判失败的标准，然后是这块设计首次上电一定会遇到的五件事。只有一块板、一套顺序，没有档位分支。</p>
+
+      <h3>11.1 上板顺序</h3>
+      <table>
+        <tr><th style="width:70px">步骤</th><th style="width:170px">验证什么</th><th>完成标准</th></tr>
+        <tr><td class="mono">L0</td><td>工具链与 USB</td><td>ESP32-S3 目标可编译；19/20 上的原生 USB 枚举成 CDC 口，115200 打印启动横幅。UART0（43/44）留给产线治具。</td></tr>
+        <tr><td class="mono">L1</td><td>面板</td><td>ST7796U 走 8 位 8080 并口 40 MHz 点亮 320 × 480。先开双缓冲打整帧彩条，再压 60 Hz 滚动确认无撕裂。</td></tr>
+        <tr><td class="mono">L2</td><td>触摸</td><td>GT911 在 <span class="mono">0x5D</span> 以 400 kHz 应答；五点上报；一次点击映射到彩条画的像素，屏边误差 2 px 以内。</td></tr>
+        <tr><td class="mono">L3</td><td>外壳</td><td>30 屏按原生 320 × 480 绘制；热区落在 43 物理像素；深浅两套在日光下都可读。</td></tr>
+        <tr><td class="mono">L4</td><td>PAL、音频、商店</td><td>SHT30 经 I²C 枚举并带能力字符串；ES8311 以 16 kHz 录 3 秒放回、环形缓冲无欠载；轻应用从 SD 安装并在 1 秒内启动。</td></tr>
+      </table>
+
+      <h3>11.2 首次上电一定会遇到的五件事</h3>
+      <ul>
+        <li><b>共用复位。</b>屏与触摸在 GPIO14 上一起复位，所以每次屏复位都会复位触摸 —— 而 GT911 复位后约需 120 ms 地址才应答。等够时间再重新初始化，别提前。</li>
+        <li><b>8080 时序。</b>40 MHz 下 WR 低电平只有 12.5 ns。排线过长或缺地回流，最先表现为首列错位，而不是满屏花 —— 先查总线，别先怪驱动。</li>
+        <li><b>PSRAM 争用。</b>LCD_CAM 的 DMA 与 Octal PSRAM 缓存共用一条总线。把它饿着的症状是掉帧，不是死机；先把刷新预算算清楚，再调界面。</li>
+        <li><b>codec 时钟。</b>ES8311 必须做 I²S 从机。设成主机会让音频 MCLK 与屏的 SPI 时序抢同一个 PLL，一开声音屏就开始撕裂。</li>
+        <li><b>电量计校准。</b>AXP2101 出厂未校准，没做过一次完整充放电写入电量计寄存器之前，第一个百分比一定是错的 —— 这时显示按电压估算的值，而不是带百分号谎报。</li>
+      </ul>
+
+      <h3>11.3 V1 明确不做的事</h3>
+      <ul>
+        <li>没有 Dock 总线（第 04 章）—— V1 用 2 × 5 pin 排针加 I²C 焊盘代替。</li>
+        <li>没有摄像头、没有第二块屏、没有端侧推理；那些属于 P4 档。</li>
+        <li>原生应用之间不并发；一个槽位，切换一次重启。</li>
+        <li>还没有五列密度套 —— V1 在 320 × 480 上固定 4 列；给数据密集应用的更密版放在 V1.1。</li>
+      </ul>
+
+      <div class="footer">
+        Novum Pivot OS 设计手册 · V1.9 · 2026-12-23。以单一自包含页面呈现，中英双语可切换。
+        唯一硬件基线：ESP32-S3-WROOM-1-N16R8、ST7796U 3.5″ 320 × 480、GT911。界面库按原生 320 × 480 绘制；第 04 章仍是 V1 之后的设计。
+      </div>
+
+    `,
+cover:`
+      <img class="covermark" src="assets/mark.png" alt="Novum Pivot OS">
+      <div class="eyebrow">产品设计手册 · 硬件 · 外设 · 界面</div>
+      <h1>Novum Pivot OS<br><em>一套底座，多种设备。</em></h1>
+      <p class="lede">一个开放的终端操作系统。<b>V1 只有一块板，规格定到引脚</b>：ESP32-S3 带 8 MB PSRAM，驱动 3.5″ 320 × 480 IPS 屏。没有第二档，没有可选配置 —— 本手册把产品白皮书与界面规范合并为一份参考：V1 硬件与引脚表、三种应用格式、按原生 320 × 480 排布的 Novum Pivot UI 语言，以及 30 屏界面库。全篇中英双语，可在左上角一键切换。</p>
+      <div class="meta">
+        <span class="chip">版本 <b>1.9</b> · 2026-12-23</span>
+        <span class="chip">参考板 <b>V1 · S3</b></span>
+        <span class="chip">屏 <b>320 × 480</b></span>
+        <span class="chip">应用格式 <b>3</b></span>
+        <span class="chip">界面 <b>30 屏</b></span>
+      </div>
+      <div class="statgrid">
+        <div><b>320×480</b><span>物理屏</span></div>
+        <div><b>8 MB</b><span>PSRAM</span></div>
+        <div><b>3</b><span>种应用格式</span></div>
+        <div><b>30</b><span>屏共用一套栅格</span></div>
+      </div>
+    `,
+};
+/* ===================== bilingual layer ===================== */
+const EN_SEC={};
+let LANG='en';
+const origTxt=new WeakMap();
+
+function trAll(root){
+  const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  let n;
+  while(n=walk.nextNode()){
+    const par=n.parentNode;
+    if(par&&/^(SCRIPT|STYLE|SVG|PRE|TEXTAREA)$/.test(par.tagName)) continue;
+    if(!origTxt.has(n)) origTxt.set(n,n.nodeValue);
+    const o=origTxt.get(n), t=o.trim();
+    if(!t) continue;
+    if(LANG==='zh'&&T[t]) n.nodeValue=o.replace(t,T[t]);
+    else if(n.nodeValue!==o) n.nodeValue=o;
+  }
+  if(root.querySelectorAll){
+    root.querySelectorAll('[placeholder]').forEach(el=>{
+      if(!el.dataset.en) el.dataset.en=el.getAttribute('placeholder');
+      el.setAttribute('placeholder', LANG==='zh'?(T[el.dataset.en]||el.dataset.en):el.dataset.en);
+    });
+  }
+}
+
+function applyLang(lang){
+  LANG=lang;
+  document.documentElement.lang = lang==='zh'?'zh-CN':'en';
+  document.documentElement.dataset.lang = lang;
+  const cov=document.getElementById('cover');
+  if(cov){
+    if(lang==='zh'){ if(!EN_SEC.cover) EN_SEC.cover=cov.innerHTML; cov.innerHTML=ZH_SEC.cover; }
+    else if(EN_SEC.cover) cov.innerHTML=EN_SEC.cover;
+  }
+  CH.forEach(([,,id])=>{
+    const el=document.getElementById(id); if(!el) return;
+    if(lang==='zh'){
+      if(!EN_SEC[id]) EN_SEC[id]=el.innerHTML;
+      if(ZH_SEC[id]) el.innerHTML=ZH_SEC[id];
+    }else if(EN_SEC[id]){
+      el.innerHTML=EN_SEC[id];
+    }
+  });
+  trAll(document.body);
+  const specUl=document.querySelectorAll('#spec .bd ul');
+  specUl.forEach(u=>u.style.display = lang==='zh'?'none':'');
+  const sc=document.getElementById('scount');
+  if(sc) sc.textContent = lang==='zh' ? '30 屏' : '30 screens';
+  document.title = lang==='zh' ? 'Novum Pivot OS — 设计手册 V1.9' : 'Novum Pivot OS — Design Manual V1.9';
+  document.querySelectorAll('#langsw button').forEach(b=>b.classList.toggle('on',b.dataset.lang===lang));
+  try{localStorage.setItem('pivotum.lang',lang)}catch(e){}
+}
+
+document.getElementById('langsw').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(b) applyLang(b.dataset.lang);
+});
+
+/* keep dynamically rendered surfaces bilingual */
+const _render=render;
+render=function(id,opt){ _render(id,opt); if(LANG==='zh'){ trAll(document.getElementById('screen')); trAll(document.getElementById('spec'));
+  document.querySelectorAll('#spec .bd ul').forEach(u=>u.style.display='none'); } };
+
+/* boot language */
+/* default language: Chinese, unless the browser asks for English.
+ * An explicit ?lang= or a previous manual switch wins over the browser. */
+const navEn=(function(){try{const l=(navigator.languages&&navigator.languages[0])||navigator.language||'';return /^en/i.test(l)}catch(e){return false}})();
+const autoLang=navEn?'en':'zh';
+let savedLang=autoLang;
+const ql=(location.search.match(/[?&]lang=(en|zh)/)||[])[1];
+try{savedLang=ql||localStorage.getItem('pivotum.lang')||autoLang}catch(e){savedLang=ql||autoLang}
+applyLang(savedLang);
+if(savedLang==='zh'){ render(cur,{push:false,hash:false}); if(!location.hash.slice(1)) resetTopNavi(); }
+
+</script>
+
+<script>
+/* reading progress */
+(function(){
+  var b=document.createElement('div'); b.id='readingbar'; document.body.appendChild(b);
+  var raf=0;
+  function upd(){
+    raf=0;
+    var h=document.documentElement.scrollHeight-window.innerHeight;
+    var p=h>0?Math.min(1,Math.max(0,window.scrollY/h)):0;
+    b.style.width=(p*100).toFixed(2)+'%';
+  }
+  addEventListener('scroll',function(){ if(!raf) raf=requestAnimationFrame(upd); },{passive:true});
+  addEventListener('resize',upd); upd();
+})();
+</script>
+<div style="position:fixed;right:12px;bottom:12px;z-index:99;font:12px/1.4 system-ui,sans-serif"><a href="https://github.com/MasterMcRae/novum-pivot-os" style="color:#3FB6A8;text-decoration:none;background:#0E1116;border:1px solid #263140;border-radius:8px;padding:6px 10px">Novum Pivot OS · GitHub →</a></div></body>
+</html>

@@ -1,0 +1,54 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Novum Pivot OS — 构建</title>
+<style>
+:root{--bg:#0E1116;--panel:#151C24;--line:#263140;--t1:#E6EDF3;--t2:#9AA7B4;--t3:#6B7785;--acc:#3FB6A8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t1);font:16px/1.7 -apple-system,"Segoe UI","Noto Sans SC",sans-serif}
+a{color:var(--acc);text-decoration:none}
+.wrap{max-width:1080px;margin:0 auto;padding:36px 22px 80px}
+.top{display:flex;align-items:center;gap:12px;padding:14px 0 26px;border-bottom:1px solid var(--line);margin-bottom:30px}
+.top img{width:30px;height:30px}
+.top b{letter-spacing:.02em}
+.top nav{margin-left:auto;display:flex;gap:18px;font-size:14px;color:var(--t2)}
+h1{font-size:28px;margin:0 0 10px;letter-spacing:-.3px}
+h2{font-size:18px;margin:34px 0 10px}
+p,li{color:var(--t2)}
+code{background:#1C2632;border-radius:6px;padding:1px 6px;font-size:13px;color:#cfe3df}
+pre{background:#111820;border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow:auto}
+pre code{background:none;padding:0}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:14px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--t2)}
+th{color:var(--t1);font-weight:600;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;margin-top:22px}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+figure img{width:100%;border-radius:8px;display:block;background:#000}
+figcaption{font-size:12.5px;color:var(--t3);margin-top:8px;text-align:center}
+</style></head><body><div class="wrap">
+<div class="top"><img src="../assets/brand/mark-duo.svg" alt=""><b>Novum Pivot OS</b>
+<nav><a href="../index.html">设计手册</a><a href="../screens.html">界面截图</a><a href="../docs/">文档</a><a href="../site.html">项目简介</a></nav></div>
+<h1>构建</h1><div class="doc"><h2 id="linux-macos30">模拟器（Linux / macOS，30 秒）</h2>
+<pre><code class="language-bash">git clone --depth 1 --branch v9.2.2 https://github.com/lvgl/lvgl.git third_party/lvgl
+./sim/build.sh
+./sim/out/np_sim --test        # 59 项自检；末行 ALL GREEN 才算过
+./sim/out/np_sim shots         # 导出 19 张 320×480 截图
+python3 tools/contact_sheet.py shots/contact_sheet.png
+</code></pre>
+<p><code>--test</code> 里有一段真实交互：自建 pointer indev，按住 → 松开走 LVGL 正常点击路径，
+所以能验证「按钮真的有回调」，而不只是「界面能建出来」。注意 <code>tap_obj()</code> 必须用
+<code>lv_timer_ready(lv_indev_get_read_timer(...))</code> 强制读一次输入状态：模拟器的 tick 走真实时钟，
+不强制的话 press 与 release 会落在同一个 indev 周期里，点击不触发（这是调试时踩过的坑）。</p>
+<p><code>sim/build.sh</code> 默认带 <code>-Wall -Wextra</code>，<code>ui/core/*.c</code> 也一起编进去。</p>
+<p><code>sim/lv_conf.h</code> 是 LVGL 官方模板改三处：<code>LV_COLOR_DEPTH 32</code>、字体 12/14/16/20/24/28 全开、堆 96 KB。
+模拟器把 RGB 帧直接写成 BMP，不依赖 SDL/GTK。</p>
+<h2 id="_1">固件</h2>
+<pre><code class="language-bash">. $IDF_PATH/export.sh
+cd firmware
+idf.py set-target esp32s3
+idf.py build
+idf.py -p /dev/ttyACM0 flash monitor
+</code></pre>
+<p>要求：ESP-IDF ≥ 5.1，<code>lvgl/lvgl ^9.2.2</code> 由 <code>main/idf_component.yml</code> 自动拉取。</p>
+<h2 id="_2">分区</h2>
+<p><code>firmware/partitions.csv</code>：16 MB flash → 双 OTA 各 4 MB + 6 MB littlefs（主题/笔记）+ 1.75 MB FAT（应用包）。</p></div>
+</div></body></html>

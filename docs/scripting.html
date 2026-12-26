@@ -1,0 +1,331 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Novum Pivot OS — 脚本应用：给 Novum Pivot OS 写第三方 App</title>
+<style>
+:root{--bg:#0E1116;--panel:#151C24;--line:#263140;--t1:#E6EDF3;--t2:#9AA7B4;--t3:#6B7785;--acc:#3FB6A8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t1);font:16px/1.7 -apple-system,"Segoe UI","Noto Sans SC",sans-serif}
+a{color:var(--acc);text-decoration:none}
+.wrap{max-width:1080px;margin:0 auto;padding:36px 22px 80px}
+.top{display:flex;align-items:center;gap:12px;padding:14px 0 26px;border-bottom:1px solid var(--line);margin-bottom:30px}
+.top img{width:30px;height:30px}
+.top b{letter-spacing:.02em}
+.top nav{margin-left:auto;display:flex;gap:18px;font-size:14px;color:var(--t2)}
+h1{font-size:28px;margin:0 0 10px;letter-spacing:-.3px}
+h2{font-size:18px;margin:34px 0 10px}
+p,li{color:var(--t2)}
+code{background:#1C2632;border-radius:6px;padding:1px 6px;font-size:13px;color:#cfe3df}
+pre{background:#111820;border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow:auto}
+pre code{background:none;padding:0}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:14px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--t2)}
+th{color:var(--t1);font-weight:600;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;margin-top:22px}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+figure img{width:100%;border-radius:8px;display:block;background:#000}
+figcaption{font-size:12.5px;color:var(--t3);margin-top:8px;text-align:center}
+</style></head><body><div class="wrap">
+<div class="top"><img src="../assets/brand/mark-duo.svg" alt=""><b>Novum Pivot OS</b>
+<nav><a href="../index.html">设计手册</a><a href="../screens.html">界面截图</a><a href="../docs/">文档</a><a href="../site.html">项目简介</a></nav></div>
+<h1>脚本应用：给 Novum Pivot OS 写第三方 App</h1><div class="doc"><p>现在 <code>.pva</code> 包<strong>真的能跑任意应用</strong>了：固件里内置了一个 Lua 5.4 解释器（<code>ui/core/np_vm.c</code>），
+包里的 <code>main.lua</code> 在沙箱里跑，界面用「返回一棵 UI 树」的方式声明，固件负责渲染。
+第三方作者不需要编译器、不需要烧固件、不接触任何原生指针。</p>
+<h2 id="_1">一个包长什么样</h2>
+<pre><code>/sdcard/pva/&lt;任意目录名&gt;/
+├─ manifest.json     必需
+└─ main.lua          必需（entry 指向的文件）
+</code></pre>
+<p><code>manifest.json</code>（扁平对象，安装器只认这几个键）：</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;dice&quot;,
+  &quot;name&quot;: &quot;Dice&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;category&quot;: &quot;game&quot;,
+  &quot;icon&quot;: &quot;game&quot;,
+  &quot;desc&quot;: &quot;Roll one to three dice, keep the history.&quot;,
+  &quot;entry&quot;: &quot;script:main.lua&quot;,
+  &quot;perm&quot;: [&quot;store&quot;]
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>键</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>唯一，安装目录为 <code>/data/apps/&lt;id&gt;/</code></td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>显示名，商店与导航栏用</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>版本号，商店显示 <code>v1.0.0</code></td>
+</tr>
+<tr>
+<td><code>category</code></td>
+<td><code>focus</code> / <code>tool</code> / <code>game</code> / <code>system</code>，决定商店分类</td>
+</tr>
+<tr>
+<td><code>icon</code></td>
+<td>图标 token：<code>note calc music game weather files device camera clock settings store ai timer about todo calendar stopwatch convert pomo book sketch</code></td>
+</tr>
+<tr>
+<td><code>entry</code></td>
+<td><code>script:&lt;文件名&gt;</code>，目前只支持 Lua 脚本</td>
+</tr>
+<tr>
+<td><code>perm</code></td>
+<td>能力清单，见「权限」</td>
+</tr>
+</tbody>
+</table>
+<p>放进 <code>/sdcard/pva/</code> 后，商店列表底部的「第三方应用 / .pva」会直接出现它（重启后扫描；
+模拟器里读 <code>sdcard/pva/</code>），点「获取」把目录复制到 <code>/data/apps/&lt;id&gt;/</code> 即安装，点「卸载」删掉。</p>
+<h2 id="mainlua">main.lua 的四个入口</h2>
+<pre><code class="language-lua">function view()          -- 必需：返回一棵 UI 树
+function on_action(a)    -- 可选：按钮/行的 action 字符串会送到这里
+np.every(ms, fn)         -- 可选：定时器，fn 到点执行
+np.refresh()             -- 可选：告诉固件重画（view 会被重新调用）
+</code></pre>
+<p>脚本加载时会执行一次文件顶层，适合读持久化状态、算初始值。</p>
+<h2 id="ui">UI 树</h2>
+<p>节点都是 table，用 <code>np.ui.&lt;kind&gt;{...}</code> 造出来。嵌套用 <code>children = {...}</code>。</p>
+<pre><code class="language-lua">function view()
+  return np.ui.frame{ children = {
+    np.ui.sect{ text = &quot;骰子&quot; },
+    np.ui.card{ children = {
+      np.ui.label{ text = &quot;6&quot;, size = 28, align = &quot;center&quot;, color = &quot;acc&quot; },
+      np.ui.kv{ label = &quot;掷了几次&quot;, value = &quot;12&quot; },
+    } },
+    np.ui.btn{ text = &quot;掷骰子&quot;, action = &quot;roll&quot;, primary = true },
+    np.ui.row{ text = &quot;历史&quot;, sub = &quot;最近 5 次&quot;, action = &quot;hist&quot; },
+    np.ui.arc{ value = 40, size = 150, text = &quot;4s&quot;, sub = &quot;吸气&quot; },
+    np.ui.pill{ text = &quot;新&quot;, color = &quot;ok&quot; },
+    np.ui.grid{ cols = 3, children = { ... } },
+    np.ui.space{ size = 12 },
+    np.ui.icon{ icon = &quot;dice&quot;, size = 46 },
+  } }
+end
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>kind</th>
+<th>字段</th>
+<th>变成什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>frame</code></td>
+<td><code>children</code></td>
+<td>透明纵向容器（根节点用它）</td>
+</tr>
+<tr>
+<td><code>card</code></td>
+<td><code>children</code></td>
+<td>圆角面板卡片，纵向排列</td>
+</tr>
+<tr>
+<td><code>row</code></td>
+<td><code>text</code> <code>sub</code> <code>action</code></td>
+<td>列表行，有 action 时右侧出现箭头并可点</td>
+</tr>
+<tr>
+<td><code>label</code></td>
+<td><code>text</code> <code>size</code>(12/14/16/20/24/28) <code>color</code> <code>align</code>(left/center/right)</td>
+<td>自动换行文本</td>
+</tr>
+<tr>
+<td><code>h1</code></td>
+<td><code>text</code></td>
+<td>大标题</td>
+</tr>
+<tr>
+<td><code>sect</code></td>
+<td><code>text</code></td>
+<td>小节标题（灰色小字）</td>
+</tr>
+<tr>
+<td><code>btn</code></td>
+<td><code>text</code> <code>action</code> <code>primary</code></td>
+<td>通栏按钮，primary 为填充色</td>
+</tr>
+<tr>
+<td><code>pill</code></td>
+<td><code>text</code> <code>color</code></td>
+<td>小标签</td>
+</tr>
+<tr>
+<td><code>kv</code></td>
+<td><code>label</code> <code>value</code> <code>color</code></td>
+<td>左右两列一行</td>
+</tr>
+<tr>
+<td><code>arc</code></td>
+<td><code>value</code>(0-100) <code>size</code> <code>text</code> <code>sub</code></td>
+<td>圆环进度 + 中心大字</td>
+</tr>
+<tr>
+<td><code>grid</code></td>
+<td><code>cols</code> <code>children</code></td>
+<td>横向自动换行栅格</td>
+</tr>
+<tr>
+<td><code>space</code></td>
+<td><code>size</code></td>
+<td>空白</td>
+</tr>
+<tr>
+<td><code>icon</code></td>
+<td><code>icon</code> <code>size</code></td>
+<td>程序化图标</td>
+</tr>
+</tbody>
+</table>
+<p>颜色 token：<code>t1</code> 主文字 / <code>t2</code> 次文字 / <code>t3</code> 弱文字 / <code>acc</code> 强调 / <code>ok</code> <code>warn</code> <code>err</code> <code>info</code>。</p>
+<h2 id="api">能用的 API</h2>
+<table>
+<thead>
+<tr>
+<th>API</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>np.log(...)</code></td>
+<td>打到串口日志（调试用）</td>
+</tr>
+<tr>
+<td><code>np.now()</code></td>
+<td>Unix 秒</td>
+</tr>
+<tr>
+<td><code>np.every(ms, fn)</code></td>
+<td>定时器，最多 6 个，最小 100 ms</td>
+</tr>
+<tr>
+<td><code>np.refresh()</code></td>
+<td>请求重画</td>
+</tr>
+<tr>
+<td><code>np.store.get(key)</code> / <code>np.store.set(key, value)</code></td>
+<td>每应用独立 KV（最多 12 键，值 48 字节），需要 <code>store</code> 权限</td>
+</tr>
+</tbody>
+</table>
+<p>Lua 标准库：<code>string</code> <code>table</code> <code>math</code> <code>utf8</code> <code>coroutine</code>。<strong>没有</strong> <code>io</code> <code>os</code> <code>package</code> <code>debug</code>
+<code>load</code> <code>dofile</code> <code>require</code> <code>collectgarbage</code> <code>print</code>（用 <code>np.log</code> 代替）。</p>
+<h2 id="_2">沙箱与资源上限</h2>
+<table>
+<thead>
+<tr>
+<th>约束</th>
+<th>值</th>
+<th>超了会怎样</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>单应用内存</td>
+<td>192 KB（自定义 allocator 记账）</td>
+<td><code>not enough memory</code>，退到错误页</td>
+</tr>
+<tr>
+<td>单次入口步数</td>
+<td>40 万条指令（<code>lua_sethook</code> 计数）</td>
+<td><code>script ran too long</code>，退到错误页</td>
+</tr>
+<tr>
+<td>定时器</td>
+<td>6 个</td>
+<td>多注册的忽略</td>
+</tr>
+<tr>
+<td>嵌套深度</td>
+<td>UI 树 8 层、72 个节点</td>
+<td>多出的截断</td>
+</tr>
+<tr>
+<td>文本</td>
+<td>单节点 80 字节（按 UTF-8 边界截断）</td>
+<td>截断</td>
+</tr>
+</tbody>
+</table>
+<p>出错不会死机：<code>view()</code> 抛错时，屏幕显示「应用运行出错」+ 具体消息，返回键照常可用。
+<code>np_vm_close()</code> 在离开应用时调用，整个 <code>lua_State</code> 释放，不残留堆。</p>
+<h2 id="_3">图标与字体的边界（务必知道）</h2>
+<p>字体是<strong>离线生成的子集</strong>（<code>tools/gen_fonts.sh</code> 扫 <code>ui/**/*.c</code>、<code>sdcard/pva/**/*.lua</code>、<code>docs/**/*.md</code>
+里的汉字，共 690 个字形，六个字号共 5.4 MB）。所以：</p>
+<ul>
+<li>你写的新汉字如果不在子集里，屏上会是方框。</li>
+<li>修法：把文案写进包，然后重跑 <code>./tools/gen_fonts.sh /tmp/NotoSansSC-Regular.otf</code> 重新打包固件——
+  这是当前唯一口径，因为 16 MB flash 装不下完整 CJK 字库（全字库 20k 字形约 30 MB）。</li>
+<li>纯英文界面不受影响。</li>
+</ul>
+<h2 id="sdcardpva-23">随包示例（<code>sdcard/pva/</code>，共 23 个）</h2>
+<h3 id="_4">三个教学样例</h3>
+<table>
+<thead>
+<tr>
+<th>包</th>
+<th>演示了什么</th>
+<th>行数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dice</code></td>
+<td>按钮、随机数、<code>np.store</code> 持久化、栅格按钮</td>
+<td>~85</td>
+</tr>
+<tr>
+<td><code>breathe</code></td>
+<td><code>np.every</code> 定时器、逐秒重绘、<code>arc</code> 进度环</td>
+<td>~50</td>
+</tr>
+<tr>
+<td><code>minitodo</code></td>
+<td>动态列表、字符串键值、状态机（空位→填示例→完成）</td>
+<td>~70</td>
+</tr>
+</tbody>
+</table>
+<h3 id="21">21 个上架应用（同时作为「内存卡应用生态」的样本）</h3>
+<table>
+<thead>
+<tr>
+<th>分类</th>
+<th>包</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>game</td>
+<td><code>tictactoe</code> 井字棋、<code>guess</code> 猜数字、<code>coin</code> 抛硬币、<code>picker</code> 随机点名</td>
+</tr>
+<tr>
+<td>focus</td>
+<td><code>countdown</code> 倒计时、<code>metronome</code> 节拍器、<code>flashcard</code> 记忆卡、<code>habit</code> 习惯打卡、<code>mathdrill</code> 口算练习</td>
+</tr>
+<tr>
+<td>tool</td>
+<td><code>worldclock</code> 世界时钟、<code>passgen</code> 随机密码、<code>wordcount</code> 文本统计、<code>bases</code> 进制转换、<code>checklist</code> 清单、<code>budget</code> 记账本、<code>splitbill</code> 分账、<code>bmi</code> 健康指数、<code>currency</code> 汇率换算、<code>anniversary</code> 纪念日、<code>water</code> 喝水打卡、<code>ikuai</code> 爱快仪表</td>
+</tr>
+</tbody>
+</table>
+<p>每个 <code>btn</code> 的 <code>action</code> 会被宿主抄进控件 user_data，点击时原样交给 <code>on_action</code>；
+<code>ui_selftest.c</code> 的「script buttons」三条断言覆盖这条链路（含点 tab 换页）。</p>
+<p>这 21 个包全部只用沙箱允许的 node（<code>frame/card/row/label/h1/sect/btn/pill/kv/arc/space/grid/icon</code>），
+没有任何外部依赖：清单写在 <code>manifest.json</code>，界面逻辑写在 <code>main.lua</code>，可直接拷到 TF 卡使用。</p>
+<p><code>./sim/out/np_sim --test</code> 里有 13 条针对包管理、VM 与沙箱的断言，包括「死循环被步数预算掐断」
+和「内存超额干净报错」两个对抗用例。</p></div>
+</div></body></html>

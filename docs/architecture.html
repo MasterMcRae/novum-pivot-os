@@ -1,0 +1,105 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Novum Pivot OS — 架构（第一版落地范围）</title>
+<style>
+:root{--bg:#0E1116;--panel:#151C24;--line:#263140;--t1:#E6EDF3;--t2:#9AA7B4;--t3:#6B7785;--acc:#3FB6A8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t1);font:16px/1.7 -apple-system,"Segoe UI","Noto Sans SC",sans-serif}
+a{color:var(--acc);text-decoration:none}
+.wrap{max-width:1080px;margin:0 auto;padding:36px 22px 80px}
+.top{display:flex;align-items:center;gap:12px;padding:14px 0 26px;border-bottom:1px solid var(--line);margin-bottom:30px}
+.top img{width:30px;height:30px}
+.top b{letter-spacing:.02em}
+.top nav{margin-left:auto;display:flex;gap:18px;font-size:14px;color:var(--t2)}
+h1{font-size:28px;margin:0 0 10px;letter-spacing:-.3px}
+h2{font-size:18px;margin:34px 0 10px}
+p,li{color:var(--t2)}
+code{background:#1C2632;border-radius:6px;padding:1px 6px;font-size:13px;color:#cfe3df}
+pre{background:#111820;border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow:auto}
+pre code{background:none;padding:0}
+table{width:100%;border-collapse:collapse;font-size:14px;margin:14px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--t2)}
+th{color:var(--t1);font-weight:600;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;margin-top:22px}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+figure img{width:100%;border-radius:8px;display:block;background:#000}
+figcaption{font-size:12.5px;color:var(--t3);margin-top:8px;text-align:center}
+</style></head><body><div class="wrap">
+<div class="top"><img src="../assets/brand/mark-duo.svg" alt=""><b>Novum Pivot OS</b>
+<nav><a href="../index.html">设计手册</a><a href="../screens.html">界面截图</a><a href="../docs/">文档</a><a href="../site.html">项目简介</a></nav></div>
+<h1>架构（第一版落地范围）</h1><div class="doc"><p>设计手册里的八层是目标形态；这一版只落地能上板验证的三层，其余先留契约。</p>
+<pre><code>应用层 ui/apps/ —— 15 个界面（编译进固件）
+  ↓
+逻辑内核 ui/core/ —— 计算器 / 换算 / 待办 / 商店 / 时间，纯 C，不含 LVGL
+  ↓
+UI 壳层 ui/ —— 主题调色板 / 状态栏 / 导航 / Dock / 路由，只认 320×480 原生坐标
+  ↓
+平台层 firmware/main —— board.json → BSP → LVGL 端口
+</code></pre>
+<p><strong>为什么要单独一层 <code>ui/core/</code></strong>：把「算得对不对」和「画得对不对」拆开。核心层不认识 LVGL，
+所以能在模拟器里用纯 C 一秒跑完几十条断言；界面层只负责把内核的状态搬到屏幕上。
+<code>ui_selftest.c</code> 再往上加一层——用合成指针去点真实控件，验证回调真的接上了。</p>
+<p><strong>主题是运行时的</strong>：调色板 <code>np_pal_t g_pal</code> 不是编译期宏，<code>np_theme_set(true/false)</code> 换一整套值后
+<code>ui_rebuild()</code> 从路由栈顶重画，所以浅色主题不需要两套界面代码。新增一处颜色时，
+只加 <code>g_pal</code> 字段，别在应用里写死十六进制。</p>
+<p><strong>为什么先这样切</strong>：界面的最大风险是“设计稿好看、上板发灰、字挤在一起”。把 <code>ui/</code> 做成
+不含任何 ESP 头文件的纯 LVGL 代码，就能在电脑上逐屏渲染出真实像素（就是 <code>shots/</code>），
+再原样编进固件——模拟器与实板看到的是同一份绘制代码。</p>
+<p><strong>启动顺序</strong>：<code>app_main</code> → NVS → <code>board.json</code> → 屏 → PMIC → 音频 → 触摸 → LVGL → <code>ui_init()</code>。
+任何一步失败都停在日志里，不静默降级。</p>
+<p><strong>内存口径（预算，非实测）</strong>：
+- 两片 320×40×2 B 绘制缓冲 = 50 KB，放 PSRAM
+- LVGL 堆 96 KB（<code>lv_conf.h</code>），字体只保留 12/14/16/20/24/28 六档
+- 应用层无动态包加载，代码全在 flash，PSRAM 余量留给下一版的应用包解释器</p>
+<p><strong>下一步的边界</strong>：<code>.pva</code> 包（JSON 描述界面）与商店安装是第 3 个交付点；
+在那之前不引入任何动态内存里的脚本运行时，避免把首版稳定性赌在没验证过的解释器上。</p>
+<h2 id="i18n">多语言（i18n）</h2>
+<p>界面文案不写死在调用点：所有可见字符串以<strong>英文原文为键</strong>，经 <code>np_t()</code> 查表
+（<code>ui/ui_i18n.c</code> 的 <code>TBL[]</code>）返回当前语言文本，默认 <code>NP_LANG_ZH</code>（中文）。</p>
+<ul>
+<li>覆盖层面：<code>np_label()</code> / <code>np_btn()</code> 内部已调用 <code>np_t()</code>，所以 <code>np_sect / np_row / np_pill /
+  np_lbl_fill</code> 全部自动翻译；导航标题在入栈时存英文原文，<code>render_depth()</code> 出栈时再翻译，
+  切换语言后 <code>ui_rebuild()</code> 重新入栈即可整屏换语言。</li>
+<li>格式化串同样入表（如 <code>"%d left"</code> → <code>"剩 %d 项"</code>），调用点写成
+  <code>snprintf(buf, sizeof buf, np_t("%d left"), n)</code>。</li>
+<li>日期与月历由 <code>core/np_time.c</code> 与 <code>app_calendar.c</code> 按语言分支：中文 <code>12月24日 周四</code> /
+  <code>2026 年 12 月</code> / 表头 <code>一二三四五六日</code>；英文 <code>THU / 24 DEC 2026</code> / <code>DECEMBER 2026</code>。</li>
+<li>字库：Montserrat 无 CJK，故用 <code>tools/gen_fonts.sh</code> 从 Noto Sans SC 抽出
+  <strong>ASCII + 302 个实际用到的汉字</strong>，生成 12/14/16/20/24/28 六档 <code>bpp4</code> 字体
+  （<code>ui/fonts/np_font_*.c</code>）；<code>ui_theme.c</code> 里复制一份运行时可写字体并把 <code>fallback</code>
+  指向同号 Montserrat，以保证 <code>LV_SYMBOL_*</code> 图标照常显示。
+  <strong>新增中文文案后必须重跑 <code>./tools/gen_fonts.sh</code></strong>，否则新汉字会渲染成方框。</li>
+<li>切换入口：设置 → 语言 → 界面语言（中文 / English），切换后整屏重建，无需重启。</li>
+</ul>
+<h2 id="v2">应用商店与应用层（V2）</h2>
+<p>商店不再写死在界面里：<code>ui/core/np_store.c</code> 的 <code>CAT[]</code> 是目录唯一来源，
+界面（列表 + 详情页）、桌面第 2 页、文件页的 <code>/apps</code> 视图都读同一份数据。</p>
+<ul>
+<li><strong>分类</strong>：<code>NP_CAT_ALL / FOCUS / TOOL / GAME / SYSTEM</code>，<code>np_store_category_count/at()</code> 负责过滤。</li>
+<li><strong>安装状态</strong>：<code>np_store_install / uninstall / toggle / installed</code>，系统应用（<code>NP_PKG_BUILTIN</code>）不可卸载。</li>
+<li><strong>持久化</strong>：<code>np_store_export()</code> 输出 <code>"pomo,reader"</code> 一行 CSV，<code>np_store_import()</code> 读回；
+  设备上写 NVS，模拟器留内存。出厂恢复 = <code>np_store_reset()</code>。</li>
+<li><strong><code>.pva</code> 包</strong>：ESP32 无 ELF 装载器，所以包是「声明 + 数据」，<code>manifest.json</code> 只要
+  <code>id / name / version</code> 三键齐全即视为有效（<code>np_store_manifest_valid/get</code> 已实现且可测），
+  <code>entry</code> 指向固件内置 renderer。详见 <code>docs/store.md</code>。</li>
+<li><strong>新增应用四件套</strong>：<code>core/np_xxx.c</code>（纯逻辑）→ <code>apps/app_xxx.c</code>（界面）→ <code>CAT[]</code> + <code>builder_for()</code>
+  → <code>ui_launcher.c</code> 的 <code>PKG_TILES[]</code>；文案进 <code>ui_i18n.c</code> 后跑 <code>tools/gen_fonts.sh</code>。</li>
+</ul>
+<p>新增内核：<code>np_pomo.c</code>（番茄钟状态机）、<code>np_snake.c</code>（16×18 网格、加速与碰撞）、
+<code>np_reader.c</code>（UTF-8 分页）。三者都不 include LVGL，自检里各有 5–9 条用例。</p>
+<h2 id="_1">脚本运行时（第三方应用）</h2>
+<p><code>ui/core/np_vm.c</code> 内置 Lua 5.4（<code>third_party/lua</code>，MIT），为每个应用开一个独立 <code>lua_State</code>：</p>
+<ul>
+<li><strong>内存</strong>：自定义 allocator + 192 KB 硬上限，超限是普通 Lua 错误，界面转错误卡，不重启。</li>
+<li><strong>CPU</strong>：<code>lua_sethook</code> 每 1000 条指令计数，单次入口 40 万步；<code>while true do end</code> 会被掐断。</li>
+<li><strong>能力</strong>：只暴露 <code>np.*</code>（<code>log/now/every/refresh/store</code> + <code>np.ui</code> 节点构造器）；
+  <code>io os package debug load dofile require collectgarbage print</code> 全部移除。
+  <code>np.store</code> 需要 manifest 里的 <code>"perm": ["store"]</code>。</li>
+<li><strong>界面</strong>：脚本不碰控件，<code>view()</code> 返回节点 table，C 侧展开成 <code>np_node_t[]</code>（72 节点上限），
+  <code>apps/app_script.c</code> 把它映射成 LVGL 控件；点击带 <code>action</code> 的节点 → <code>on_action(name)</code> → 重画。</li>
+<li><strong>重画</strong>：<code>np.refresh()</code> / <code>np.every</code> 定时器 / 点击都会置 dirty，宿主用 <code>lv_async_call</code> 延迟到
+  事件循环外重建，避免在事件回调里删除正在处理的对象。</li>
+<li><strong>包管理</strong>：<code>ui/core/np_pkg.c</code> 扫 <code>sdcard/pva</code>（模拟器）或 <code>/sdcard/pva</code>（设备），
+  安装 = 复制到 <code>/data/apps/&lt;id&gt;</code>，卸载 = 删目录；商店把扫到的包并入目录，带 <code>NP_PKG_SCRIPT</code> 标记。</li>
+</ul></div>
+</div></body></html>
