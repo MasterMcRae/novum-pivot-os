@@ -256,6 +256,40 @@ int main(int argc, char **argv)
         pump(8);
         save_bmp(out, "61_launcher_apps");
     }
+
+    /* SD 卡即插即用：抹掉已装应用，验证「卡上有包 → 商店列出 → 点获取安装 → 直接能打开」 */
+    {
+        system("rm -rf sim/fs/apps && mkdir -p sim/fs/apps");
+        np_store_rescan();
+        ui_home();
+        pump(4);
+        np_nav_push("Store", app_store);
+        pump(8);
+        lv_obj_t *c1 = lv_obj_get_child(lv_screen_active(), 2);
+        lv_obj_scroll_to_y(c1, 100000, LV_ANIM_OFF);
+        pump(8);
+        save_bmp(out, "62_store_cold");
+        bool ok = np_store_install("tictactoe");
+        printf("[sd] install tictactoe -> %d, installed=%d\n", ok, (int)np_pkg_installed("tictactoe"));
+        np_nav_pop();
+
+        ui_home();
+        pump(4);
+        np_nav_push("Store", app_store);
+        pump(8);
+        lv_obj_t *c2 = lv_obj_get_child(lv_screen_active(), 2);
+        lv_obj_scroll_to_y(c2, 100000, LV_ANIM_OFF);
+        pump(8);
+        save_bmp(out, "63_store_after_get");
+        np_nav_pop();
+
+        ui_home();
+        pump(4);
+        app_script_open("tictactoe");
+        pump(30);
+        save_bmp(out, "64_installed_run");
+    }
+
     ui_rebuild();
     ui_home();
     pump(4);

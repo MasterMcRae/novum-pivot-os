@@ -1,9 +1,0 @@
-{
-  "id": "breathe",
-  "name": "Breathe",
-  "version": "1.0.0",
-  "category": "focus",
-  "icon": "timer",
-  "desc": "4-7-8 breathing guide with a timer-driven progress ring.",
-  "entry": "script:main.lua"
-}
