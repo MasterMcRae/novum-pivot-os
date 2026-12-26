@@ -1,0 +1,12 @@
+{
+  "id": "habit",
+  "name": "Habit Tracker",
+  "version": "1.0.0",
+  "category": "focus",
+  "icon": "calendar",
+  "desc": "Three daily habits with a seven-day grid, streaks and a weekly completion count.",
+  "entry": "script:main.lua",
+  "perm": [
+    "store"
+  ]
+}

@@ -10,6 +10,7 @@
 #include "ui.h"
 #include "ui_theme.h"
 #include "core.h"
+#include "core/np_pkg.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -186,7 +187,7 @@ int main(int argc, char **argv)
     np_nav_pop();
     np_lang_set(NP_LANG_ZH);
 
-    /* .pva script packages: install from samples/pva, then open each one */
+    /* .pva script packages: install from sdcard/pva, then open each one */
     np_store_install("dice");
     np_store_install("breathe");
     np_store_install("minitodo");
@@ -211,6 +212,49 @@ int main(int argc, char **argv)
         pump(8);
         save_bmp(out, "32_store_scripts");
         np_nav_pop();
+    }
+
+    /* every other package on the card: install, open, shoot (the app gallery) */
+    {
+        static np_pkg_t all[32];
+        int npk = np_pkg_scan_src(all, 32);
+        printf("[shoot] packages=%d\n", npk);
+        for (int i = 0; i < npk; i++) {
+            if (!strcmp(all[i].id, "dice") || !strcmp(all[i].id, "breathe") ||
+                !strcmp(all[i].id, "minitodo")) continue;
+            np_store_install(all[i].id);
+        }
+        np_store_rescan();
+        int k = 40;
+        for (int i = 0; i < npk; i++) {
+            if (!strcmp(all[i].id, "dice") || !strcmp(all[i].id, "breathe") ||
+                !strcmp(all[i].id, "minitodo")) continue;
+            ui_home();
+            pump(4);
+            app_script_open(all[i].id);
+            pump(30);
+            char nm[40];
+            snprintf(nm, sizeof(nm), "%d_%s", k++, all[i].id);
+            save_bmp(out, nm);
+            np_nav_pop();
+        }
+        /* 商店里的第三方区：滑到底，确认 23 个包全部列出 */
+        ui_home();
+        pump(4);
+        np_nav_push("Store", app_store);
+        pump(8);
+        lv_obj_t *st = lv_obj_get_child(lv_screen_active(), 2);
+        lv_obj_scroll_to_y(st, 100000, LV_ANIM_OFF);
+        pump(8);
+        save_bmp(out, "60_store_pva");
+        np_nav_pop();
+
+        /* 装完 20 个之后：桌面第 2 页与溢出入口 */
+        ui_home();
+        pump(4);
+        launcher_show_page(1);
+        pump(8);
+        save_bmp(out, "61_launcher_apps");
     }
     ui_rebuild();
     ui_home();

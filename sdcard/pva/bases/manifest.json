@@ -1,0 +1,9 @@
+{
+  "id": "bases",
+  "name": "Base Converter",
+  "version": "1.0.0",
+  "category": "tool",
+  "icon": "convert",
+  "desc": "Type a decimal number and read it back in hex, octal and binary.",
+  "entry": "script:main.lua"
+}

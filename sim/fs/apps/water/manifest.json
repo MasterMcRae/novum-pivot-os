@@ -1,0 +1,12 @@
+{
+  "id": "water",
+  "name": "Water Log",
+  "version": "1.0.0",
+  "category": "focus",
+  "icon": "weather",
+  "desc": "Eight cups a day, a ring that fills up, and a fresh count every morning.",
+  "entry": "script:main.lua",
+  "perm": [
+    "store"
+  ]
+}

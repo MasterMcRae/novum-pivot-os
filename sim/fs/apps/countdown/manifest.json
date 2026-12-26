@@ -1,0 +1,12 @@
+{
+  "id": "countdown",
+  "name": "Countdown",
+  "version": "1.0.0",
+  "category": "tool",
+  "icon": "timer",
+  "desc": "Preset countdown with a progress ring, pause and resume, last duration kept.",
+  "entry": "script:main.lua",
+  "perm": [
+    "store"
+  ]
+}

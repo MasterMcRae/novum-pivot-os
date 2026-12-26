@@ -1,0 +1,12 @@
+{
+  "id": "tictactoe",
+  "name": "Tic-Tac-Toe",
+  "version": "1.0.0",
+  "category": "game",
+  "icon": "game",
+  "desc": "Three in a row against a simple machine opponent. Wins are kept.",
+  "entry": "script:main.lua",
+  "perm": [
+    "store"
+  ]
+}

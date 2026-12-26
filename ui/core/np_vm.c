@@ -339,8 +339,13 @@ static void node_from_table(lua_State *L, int idx, np_node_t *n, int depth)
     lua_pop(L, 1);
 
     lua_getfield(L, -1, "value");
-    if (lua_isnumber(L, -1)) n->value = (int)lua_tointeger(L, -1);
-    else if (lua_isstring(L, -1) && !n->sub[0]) utf8_copy(n->sub, sizeof(n->sub), lua_tostring(L, -1));
+    /* a real string wins over lua_isnumber(): Lua counts "0" / "12" as numbers
+     * too, and kv{value="0"} must still print the "0" on the right. */
+    if (lua_type(L, -1) == LUA_TSTRING) {
+        if (!n->sub[0]) utf8_copy(n->sub, sizeof(n->sub), lua_tostring(L, -1));
+    } else if (lua_isnumber(L, -1)) {
+        n->value = (int)lua_tointeger(L, -1);
+    }
     lua_pop(L, 1);
 
     lua_getfield(L, -1, "action");

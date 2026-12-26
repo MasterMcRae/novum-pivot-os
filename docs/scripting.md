@@ -38,7 +38,7 @@
 | `perm` | 能力清单，见「权限」 |
 
 放进 `/sdcard/pva/` 后，商店列表底部的「第三方应用 / .pva」会直接出现它（重启后扫描；
-模拟器里读 `samples/pva/`），点「获取」把目录复制到 `/data/apps/<id>/` 即安装，点「卸载」删掉。
+模拟器里读 `sdcard/pva/`），点「获取」把目录复制到 `/data/apps/<id>/` 即安装，点「卸载」删掉。
 
 ## main.lua 的四个入口
 
@@ -120,7 +120,7 @@ Lua 标准库：`string` `table` `math` `utf8` `coroutine`。**没有** `io` `os
 
 ## 图标与字体的边界（务必知道）
 
-字体是**离线生成的子集**（`tools/gen_fonts.sh` 扫 `ui/**/*.c`、`samples/pva/**/*.lua`、`docs/**/*.md`
+字体是**离线生成的子集**（`tools/gen_fonts.sh` 扫 `ui/**/*.c`、`sdcard/pva/**/*.lua`、`docs/**/*.md`
 里的汉字，共 690 个字形，六个字号共 5.4 MB）。所以：
 
 - 你写的新汉字如果不在子集里，屏上会是方框。
@@ -128,13 +128,26 @@ Lua 标准库：`string` `table` `math` `utf8` `coroutine`。**没有** `io` `os
   这是当前唯一口径，因为 16 MB flash 装不下完整 CJK 字库（全字库 20k 字形约 30 MB）。
 - 纯英文界面不受影响。
 
-## 三个随包示例（`samples/pva/`）
+## 随包示例（`sdcard/pva/`，共 23 个）
+
+### 三个教学样例
 
 | 包 | 演示了什么 | 行数 |
 |---|---|---|
 | `dice` | 按钮、随机数、`np.store` 持久化、栅格按钮 | ~85 |
 | `breathe` | `np.every` 定时器、逐秒重绘、`arc` 进度环 | ~50 |
 | `minitodo` | 动态列表、字符串键值、状态机（空位→填示例→完成） | ~70 |
+
+### 20 个上架应用（同时作为「内存卡应用生态」的样本）
+
+| 分类 | 包 |
+|---|---|
+| game | `tictactoe` 井字棋、`guess` 猜数字、`coin` 抛硬币、`picker` 随机点名 |
+| focus | `countdown` 倒计时、`metronome` 节拍器、`flashcard` 记忆卡、`habit` 习惯打卡、`mathdrill` 口算练习 |
+| tool | `worldclock` 世界时钟、`passgen` 随机密码、`wordcount` 文本统计、`bases` 进制转换、`checklist` 清单、`budget` 记账本、`splitbill` 分账、`bmi` 健康指数、`currency` 汇率换算、`anniversary` 纪念日、`water` 喝水打卡 |
+
+这 20 个包全部只用沙箱允许的 node（`frame/card/row/label/h1/sect/btn/pill/kv/arc/space/grid/icon`），
+没有任何外部依赖：清单写在 `manifest.json`，界面逻辑写在 `main.lua`，可直接拷到 TF 卡使用。
 
 `./sim/out/np_sim --test` 里有 13 条针对包管理、VM 与沙箱的断言，包括「死循环被步数预算掐断」
 和「内存超额干净报错」两个对抗用例。

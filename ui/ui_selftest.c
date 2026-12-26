@@ -618,14 +618,17 @@ static void test_every_app(void)
 
 
 /* ---------------- .pva packages + Lua sandbox ---------------- */
+static np_node_t g_nodes[NP_VM_MAX_NODES];
+static np_node_t g_nodes_pkg[NP_VM_MAX_NODES];
+
 static void test_pkg(void)
 {
     puts("[packages]");
-    np_pkg_t pk[8];
-    int n = np_pkg_scan_src(pk, 8);
+    static np_pkg_t pk[32];
+    int n = np_pkg_scan_src(pk, 32);
     char b[64];
     snprintf(b, sizeof(b), "n=%d", n);
-    ck(n >= 3, "three sample packages on the card", b);
+    ck(n >= 20, "twenty-plus packages on the card", b);
 
     bool dice_ok = false;
     for (int i = 0; i < n; i++) if (!strcmp(pk[i].id, "dice")) dice_ok = true;
@@ -640,14 +643,39 @@ static void test_pkg(void)
     ck(np_pkg_find_installed("dice", &dp) && dp.size_kb >= 1, "installed manifest readable", "");
     ck(dp.has_store_perm, "manifest permission visible", "");
     ck(!np_pkg_manifest_ok("{\"id\":\"x\"}"), "manifest without name/version rejected", "");
-}
 
-static np_node_t g_nodes[NP_VM_MAX_NODES];
+    /* every shipped package must load and build a tree; one bad file would
+     * otherwise only show up when a user taps it on the device. */
+    int good = 0, bad = 0;
+    char first_bad[96] = "";
+    for (int i = 0; i < n; i++) {
+        np_vm_t *vm = np_vm_open(pk[i].id, pk[i].dir);
+        bool ok = vm && np_vm_ok(vm);
+        int nodes = 0;
+        if (ok) {
+            nodes = np_vm_draw(vm, g_nodes_pkg, 72);
+            ok = nodes > 3;
+        }
+        if (!ok && !first_bad[0])
+            snprintf(first_bad, sizeof(first_bad), "%s: %s", pk[i].id, vm ? np_vm_error(vm) : "open failed");
+        if (vm) np_vm_close(vm);
+        if (ok) good++; else bad++;
+    }
+    snprintf(b, sizeof(b), "%d ok / %d bad %s", good, bad, first_bad);
+    ck(bad == 0 && good == n, "every package renders a first screen", b);
+
+    /* store-level install / uninstall round trip on a third-party package */
+    np_pkg_remove("coin");
+    ck(!np_store_installed("coin") || !np_pkg_installed("coin"), "coin not installed yet", "");
+    ck(np_store_install("coin"), "store installs a package from the card", "");
+    ck(np_pkg_installed("coin"), "installed package lands in apps dir", "");
+    ck(np_store_uninstall("coin"), "store uninstalls it again", "");
+}
 
 static void test_vm(void)
 {
     puts("[script vm]");
-    np_vm_t *vm = np_vm_open("dice", "samples/pva/dice");
+    np_vm_t *vm = np_vm_open("dice", "sdcard/pva/dice");
     ck(vm != NULL, "vm opens a package", "");
     if (!vm) return;
     ck(np_vm_ok(vm), "main.lua loads", np_vm_error(vm));
@@ -671,7 +699,7 @@ static void test_vm(void)
     np_vm_close(vm);
 
     /* permission gate: breathe declares no store permission */
-    vm = np_vm_open("breathe", "samples/pva/breathe");
+    vm = np_vm_open("breathe", "sdcard/pva/breathe");
     ck(vm && np_vm_ok(vm), "second package is independent", "");
     n = np_vm_draw(vm, g_nodes, NP_VM_MAX_NODES);
     bool has_arc = false;
@@ -680,7 +708,7 @@ static void test_vm(void)
     np_vm_close(vm);
 
     /* error surface: a package whose script throws must not crash */
-    np_vm_t *bad = np_vm_open("broken", "samples/pva/broken_x");
+    np_vm_t *bad = np_vm_open("broken", "sdcard/pva/broken_x");
     if (bad) { ck(!np_vm_ok(bad), "missing package reports an error", np_vm_error(bad)); np_vm_close(bad); }
     else ck(true, "missing package reports an error", "open returned null");
 }

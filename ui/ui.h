@@ -44,7 +44,9 @@ void app_reader(lv_obj_t *c);
 void app_sketch(lv_obj_t *c);
 void app_store_detail(lv_obj_t *c);
 void app_store_detail_for(const char *id);
-void app_script_open(const char *id);   /* .pva script package by id */
+void app_script_open(const char *id);
+void app_script_close_current(void);
+void apps_release_labels(void);    /* drop app-held label pointers before a screen is destroyed */
 void np_pm_format(char *out, size_t n, int sec);
 void np_sw_format(char *out, size_t n, uint32_t ms);
 

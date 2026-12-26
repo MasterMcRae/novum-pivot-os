@@ -1,0 +1,12 @@
+{
+  "id": "wordcount",
+  "name": "Text Counter",
+  "version": "1.0.0",
+  "category": "tool",
+  "icon": "note",
+  "desc": "Count characters, CJK glyphs, words and lines of a built-in sample text.",
+  "entry": "script:main.lua",
+  "perm": [
+    "store"
+  ]
+}

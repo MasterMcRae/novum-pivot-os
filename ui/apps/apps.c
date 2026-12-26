@@ -347,6 +347,13 @@ void app_weather(lv_obj_t *c)
 /* ============================ Clock ============================ */
 static lv_obj_t *g_clock_big, *g_clock_date;
 
+/* Called by the shell before a screen is destroyed (see ui_shell.c). */
+void apps_release_labels(void)
+{
+    g_clock_big = NULL;
+    g_clock_date = NULL;
+}
+
 static void clock_app_tick(lv_timer_t *t)
 {
     LV_UNUSED(t);

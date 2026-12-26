@@ -1,0 +1,12 @@
+{
+  "id": "bmi",
+  "name": "BMI",
+  "version": "1.0.0",
+  "category": "tool",
+  "icon": "about",
+  "desc": "Body mass index from a preset height and an adjustable weight, with a range band.",
+  "entry": "script:main.lua",
+  "perm": [
+    "store"
+  ]
+}

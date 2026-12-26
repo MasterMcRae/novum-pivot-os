@@ -1,0 +1,9 @@
+{
+  "id": "worldclock",
+  "name": "World Clock",
+  "version": "1.0.0",
+  "category": "tool",
+  "icon": "clock",
+  "desc": "Five cities, one glance. Local time is UTC+8; the list refreshes itself.",
+  "entry": "script:main.lua"
+}

@@ -6,6 +6,7 @@
 #include "ui_theme.h"
 #include "ui_i18n.h"
 #include "core.h"
+#include <stdio.h>
 
 #define STACK_MAX 6
 
@@ -145,13 +146,24 @@ static void render_depth(void)
     lv_obj_update_layout(g_scr);
 }
 
+/* Screens are torn down with lv_obj_clean(), so any app that keeps a global
+ * pointer to one of its labels must drop it here: the freed object address can
+ * be reused by the next screen (e.g. the nav back arrow) and a stale timer would
+ * then paint the clock text into someone else's widget. */
+static void content_clean(void)
+{
+    apps_release_labels();
+    lv_obj_clean(g_content);
+}
+
 void np_nav_push(const char *title, np_screen_fn fn)
 {
     if (g_depth >= STACK_MAX) return;
+    app_script_close_current();
     g_stack[g_depth].title = title;
     g_stack[g_depth].fn = fn;
     g_depth++;
-    lv_obj_clean(g_content);
+    content_clean();
     render_depth();
     fn(g_content);
     lv_obj_update_layout(g_content);
@@ -161,8 +173,9 @@ void np_nav_push(const char *title, np_screen_fn fn)
 void np_nav_pop(void)
 {
     if (g_depth == 0) return;
+    app_script_close_current();
     g_depth--;
-    lv_obj_clean(g_content);
+    content_clean();
     if (g_depth == 0) {
         ui_home();
         return;
@@ -175,8 +188,9 @@ void np_nav_pop(void)
 
 void ui_home(void)
 {
+    app_script_close_current();
     g_depth = 0;
-    lv_obj_clean(g_content);
+    content_clean();
     render_depth();
     extern void launcher_build(lv_obj_t *c);
     launcher_build(g_content);
@@ -221,7 +235,7 @@ int np_nav_depth(void) { return g_depth; }
 void ui_refresh(void)
 {
     if (g_depth == 0) { ui_home(); return; }
-    lv_obj_clean(g_content);
+    content_clean();
     g_stack[g_depth - 1].fn(g_content);
     lv_obj_update_layout(g_content);
 }
@@ -233,7 +247,9 @@ void ui_rebuild(void)
     if (d > 0) top = g_stack[d - 1];
 
     g_depth = 0;
+    apps_release_labels();
     lv_obj_clean(lv_screen_active());
     ui_init();
     if (d > 0) np_nav_push(top.title, top.fn);
 }
+

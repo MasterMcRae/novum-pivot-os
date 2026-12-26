@@ -9,7 +9,7 @@
 #define PKG_SRC_DIR  "/sdcard/pva"
 #define PKG_APPS_DIR "/data/apps"
 #else
-#define PKG_SRC_DIR  "samples/pva"
+#define PKG_SRC_DIR  "sdcard/pva"
 #define PKG_APPS_DIR "sim/fs/apps"
 #endif
 

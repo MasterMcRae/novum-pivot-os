@@ -38,7 +38,9 @@ static np_store_app_t CAT[] = {
 #define CAT_N ((int)(sizeof(CAT) / sizeof(CAT[0])))
 
 /* ---- third-party packages (.pva): scanned from the SD card, state from disk ---- */
-#define DYN_MAX 8
+/* A 16 GB card holds far more than the UI can show; 26 is the RAM ceiling we
+ * accept for the catalog (26 * ~364 B scan buffer + 26 catalog slots). */
+#define DYN_MAX 26
 
 typedef struct {
     np_store_app_t app;
@@ -66,8 +68,8 @@ static void np_store_sync(void)
     s_synced = true;
     DYN_N = 0;
 
-    np_pkg_t pk[8];
-    int ns = np_pkg_scan_src(pk, 8);
+    static np_pkg_t pk[DYN_MAX];          /* static: 26 * ~364 B is too much for the stack */
+    int ns = np_pkg_scan_src(pk, DYN_MAX);
     for (int i = 0; i < ns && DYN_N < DYN_MAX; i++) {
         bool dup = false;
         for (int k = 0; k < CAT_N; k++) if (!strcmp(CAT[k].id, pk[i].id)) dup = true;
@@ -89,6 +91,27 @@ static void np_store_sync(void)
         d->app.icon = np_icon_from_name(pk[i].icon[0] ? pk[i].icon : "ai");
         d->app.flags = NP_PKG_SCRIPT;
         d->app.installed = np_pkg_installed(pk[i].id);
+    }
+
+    /* readdir order differs between FAT and ext4; sort by category then name so
+     * the store reads the same on the device and in the simulator. */
+    for (int i = 1; i < DYN_N; i++) {
+        dyn_slot_t tmp = DYN[i];
+        int j = i - 1;
+        while (j >= 0 && (DYN[j].app.category > tmp.app.category ||
+                          (DYN[j].app.category == tmp.app.category &&
+                           strcmp(DYN[j].name, tmp.name) > 0))) {
+            DYN[j + 1] = DYN[j];
+            j--;
+        }
+        DYN[j + 1] = tmp;
+    }
+    /* moving a slot moves its buffers, so re-point the catalog at its own copy */
+    for (int i = 0; i < DYN_N; i++) {
+        DYN[i].app.id = DYN[i].id;
+        DYN[i].app.name = DYN[i].name;
+        DYN[i].app.version = DYN[i].version;
+        DYN[i].app.desc = DYN[i].desc;
     }
 }
 
@@ -162,8 +185,8 @@ bool np_store_install(const char *id)
     if (f->flags & NP_PKG_SCRIPT) {           /* copy the package folder */
         np_pkg_t pk;
         if (np_pkg_find_installed(id, NULL)) { np_store_rescan(); return true; }
-        np_pkg_t list[8];
-        int n = np_pkg_scan_src(list, 8);
+        static np_pkg_t list[DYN_MAX];
+        int n = np_pkg_scan_src(list, DYN_MAX);
         for (int i = 0; i < n; i++)
             if (!strcmp(list[i].id, id)) {
                 if (!np_pkg_install(&list[i])) return false;

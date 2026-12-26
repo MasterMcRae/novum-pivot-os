@@ -1,0 +1,12 @@
+{
+  "id": "budget",
+  "name": "Spending Log",
+  "version": "1.0.0",
+  "category": "tool",
+  "icon": "store",
+  "desc": "Tap to add quick amounts, watch today's total and compare with yesterday.",
+  "entry": "script:main.lua",
+  "perm": [
+    "store"
+  ]
+}

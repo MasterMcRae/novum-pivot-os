@@ -1,0 +1,12 @@
+{
+  "id": "anniversary",
+  "name": "Countdown Days",
+  "version": "1.0.0",
+  "category": "tool",
+  "icon": "calendar",
+  "desc": "Days left until four fixed dates next year, recomputed every time you open it.",
+  "entry": "script:main.lua",
+  "perm": [
+    "store"
+  ]
+}

@@ -100,6 +100,14 @@ ESP32 上没有 ELF 动态装载，所以 `.pva` 仍然**不是原生代码包**
 4. 文案进 `ui/ui_i18n.c` 的 `TBL[]`，然后 `./tools/gen_fonts.sh` 重生成字库。
 5. `./sim/build.sh third_party/lvgl && ./sim/out/np_sim --test`，全绿后 `./sim/out/np_sim shots` 出图。
 
+## 内存卡上的第三方生态
+
+`sdcard/pva/` 现在装 23 个包（3 个教学样例 + 20 个上架应用）。商店把它们和内置应用放在同一张
+列表里，`DYN_MAX = 26` 是第三方包的上限（每包 `np_pkg_t` 约 364 B，26 个静态放进 RAM 而不是栈）。
+扫描结果按「分类 → 名称」插入排序后再把 `app.id/name/version/desc` 指针指回自己的缓冲区，避免
+结构体搬家后指针悬空。装入 `/data/apps/<id>/`，卸载删目录，桌面第 2 页在 12 格外再放一格
+`N apps` 的商店入口，装了 20 个也不会「无处可去」。
+
 ## 本次新增的四个应用
 
 | 应用 | 内核 | 关键行为 |
@@ -107,9 +115,9 @@ ESP32 上没有 ELF 动态装载，所以 `.pva` 仍然**不是原生代码包**
 | 番茄钟 | `core/np_pomo.c` | 25/5/15 分钟三阶段；每 4 个专注进长休息；完成数累计；可跳过、可重置；弧线进度 |
 | 贪吃蛇 | `core/np_snake.c` | 16×18 网格；禁止 180° 反向；吃食 +10 分并加速（320ms → 90ms 下限）；撞墙/撞己结束 |
 | 阅读器 | `core/np_reader.c` | UTF-8 分页（汉字按 1 格、ASCII 按半格折算）；三档字号；页码与百分比 |
-| 骰子（.pva） | `samples/pva/dice` | Lua 包：按钮 + 随机数 + 键值持久化 |
-| 呼吸（.pva） | `samples/pva/breathe` | Lua 包：`np.every` 定时器 + 逐步重绘 + 圆弧 |
-| 迷你待办（.pva） | `samples/pva/minitodo` | Lua 包：动态列表 + 字符串 KV |
+| 骰子（.pva） | `sdcard/pva/dice` | Lua 包：按钮 + 随机数 + 键值持久化 |
+| 呼吸（.pva） | `sdcard/pva/breathe` | Lua 包：`np.every` 定时器 + 逐步重绘 + 圆弧 |
+| 迷你待办（.pva） | `sdcard/pva/minitodo` | Lua 包：动态列表 + 字符串 KV |
 | 画板 | 仅界面 | 298×252 画布，三色墨水 + 橡皮 + 清空，按下/拖动采样连线 |
 
 注意：画布是 ARGB8888，约占 300 KB，模拟器 `LV_MEM_SIZE` 因此提到 2 MB；

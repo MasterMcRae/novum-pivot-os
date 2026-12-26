@@ -1,6 +1,7 @@
 #include "ui.h"
 #include "ui_theme.h"
 #include "core.h"
+#include <stdio.h>
 
 #define PER_PAGE 12
 
@@ -78,6 +79,22 @@ static void build_page1(void)
         TILES1[n1].fn = NULL;
         TILES1[n1].script_id = a->id;
         n1++;
+    }
+
+    /* more installed apps than one page can show: last slot becomes the store */
+    if (n1 >= PER_PAGE) {
+        int avail = 0;
+        for (size_t i = 0; i < sizeof(PKG_TILES) / sizeof(PKG_TILES[0]); i++)
+            if (np_store_installed(PKG_TILES[i].id)) avail++;
+        for (int i = 0; i < np_store_count(); i++) {
+            const np_store_app_t *a = np_store_at(i);
+            if ((a->flags & NP_PKG_SCRIPT) && a->installed) avail++;
+        }
+        if (avail > n1) {
+            static char MORE_LABEL[20];
+            snprintf(MORE_LABEL, sizeof(MORE_LABEL), "%d apps", avail);
+            TILES1[PER_PAGE - 1] = (tile_t){MORE_LABEL, NP_ICON_STORE, app_store, NULL};
+        }
     }
 
     n1r = 0;

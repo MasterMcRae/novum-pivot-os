@@ -14,7 +14,9 @@
 #include <stdio.h>
 #include <string.h>
 
-typedef struct {
+#define NP_CONTENT_W 288   /* 320 - 2 * 16 page padding, the native grid */
+
+typedef struct sc_s {
     np_vm_t  *vm;
     lv_obj_t *root;
     lv_timer_t *tick_timer;
@@ -22,6 +24,10 @@ typedef struct {
     np_node_t nodes[NP_VM_MAX_NODES];
     bool     rebuild_pending;
 } sc_t;
+
+/* the one live script host: its VM must be torn down when the screen goes away,
+ * otherwise its timers keep repainting whatever screen comes next. */
+static struct sc_s *g_cur;
 
 static const lv_font_t *font_of(int px)
 {
@@ -55,6 +61,7 @@ static void render(sc_t *s);
 static void rebuild_async(void *p)
 {
     sc_t *s = (sc_t *)p;
+    if (s != (sc_t *)g_cur) return;      /* the screen is gone */
     s->rebuild_pending = false;
     render(s);
 }
@@ -104,6 +111,8 @@ static void render(sc_t *s)
     if (n < 0) { render_error(s); return; }
 
     lv_obj_t *stack[8] = {0};
+    lv_obj_t *grid_w = NULL;      /* the grid row we are filling, if any */
+    int       grid_cols = 0;
     for (int i = 0; i < n; i++) {
         np_node_t *nd = &s->nodes[i];
         int d = nd->depth;
@@ -133,6 +142,8 @@ static void render(sc_t *s)
             lv_obj_set_flex_flow(w, LV_FLEX_FLOW_ROW_WRAP);
             lv_obj_set_style_pad_column(w, 8, 0);
             lv_obj_set_style_pad_row(w, 8, 0);
+            grid_w = w;
+            grid_cols = nd->cols > 1 ? nd->cols : 2;
             break;
         }
         case NP_N_ROW:
@@ -156,7 +167,15 @@ static void render(sc_t *s)
             break;
         case NP_N_BTN: {
             lv_obj_t *b = np_btn(parent, nd->text, nd->primary != 0);
-            lv_obj_set_width(b, lv_pct(100));
+            if (grid_w && parent == grid_w && grid_cols >= 2) {
+                /* a button inside a grid gets one cell, not the full row */
+                int cell = (NP_CONTENT_W - (grid_cols - 1) * 8) / grid_cols;
+                lv_obj_set_width(b, cell);
+                lv_obj_set_height(b, 40);
+                lv_obj_set_style_text_font(b, NP_F_XS, 0);
+            } else {
+                lv_obj_set_width(b, lv_pct(100));
+            }
             w = b;
             break;
         }
@@ -243,12 +262,13 @@ static void on_tick(lv_timer_t *t)
     if (np_vm_dirty(s->vm)) schedule(s);
 }
 
-static void on_delete(lv_event_t *e)
+void app_script_close_current(void)
 {
-    sc_t *s = (sc_t *)lv_event_get_user_data(e);
+    sc_t *s = (sc_t *)g_cur;
     if (!s) return;
-    if (s->tick_timer) lv_timer_delete(s->tick_timer);
-    np_vm_close(s->vm);
+    g_cur = NULL;
+    if (s->tick_timer) { lv_timer_delete(s->tick_timer); s->tick_timer = NULL; }
+    if (s->vm) { np_vm_close(s->vm); s->vm = NULL; }
     lv_free(s);
 }
 
@@ -269,7 +289,7 @@ static void script_screen(lv_obj_t *content)
     s->vm = np_vm_open(pk.id, pk.dir);
     if (!s->vm) { lv_free(s); return; }
     lv_obj_add_flag(content, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_add_event_cb(content, on_delete, LV_EVENT_DELETE, s);
+    g_cur = s;
     render(s);
     s->tick_timer = lv_timer_create(on_tick, 100, s);
 }

@@ -87,5 +87,5 @@ UI 壳层 ui/ —— 主题调色板 / 状态栏 / 导航 / Dock / 路由，只�
   `apps/app_script.c` 把它映射成 LVGL 控件；点击带 `action` 的节点 → `on_action(name)` → 重画。
 - **重画**：`np.refresh()` / `np.every` 定时器 / 点击都会置 dirty，宿主用 `lv_async_call` 延迟到
   事件循环外重建，避免在事件回调里删除正在处理的对象。
-- **包管理**：`ui/core/np_pkg.c` 扫 `samples/pva`（模拟器）或 `/sdcard/pva`（设备），
+- **包管理**：`ui/core/np_pkg.c` 扫 `sdcard/pva`（模拟器）或 `/sdcard/pva`（设备），
   安装 = 复制到 `/data/apps/<id>`，卸载 = 删目录；商店把扫到的包并入目录，带 `NP_PKG_SCRIPT` 标记。

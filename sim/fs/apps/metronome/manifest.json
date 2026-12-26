@@ -1,0 +1,12 @@
+{
+  "id": "metronome",
+  "name": "Metronome",
+  "version": "1.0.0",
+  "category": "tool",
+  "icon": "music",
+  "desc": "Visual metronome from 40 to 208 BPM with a running beat counter.",
+  "entry": "script:main.lua",
+  "perm": [
+    "store"
+  ]
+}

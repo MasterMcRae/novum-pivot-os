@@ -1,0 +1,12 @@
+{
+  "id": "currency",
+  "name": "Currency",
+  "version": "1.0.0",
+  "category": "tool",
+  "icon": "convert",
+  "desc": "Offline conversion between five currencies using rates baked into the package.",
+  "entry": "script:main.lua",
+  "perm": [
+    "store"
+  ]
+}

@@ -12,7 +12,7 @@ CHARS=$(python3 - <<'PY'
 import glob
 seen = []
 files = (glob.glob('ui/**/*.c', recursive=True) + glob.glob('ui/*.h')
-         + glob.glob('samples/pva/**/*.lua', recursive=True)
+         + glob.glob('sdcard/pva/**/*.lua', recursive=True)
          + glob.glob('docs/**/*.md', recursive=True))
 for f in files:
     for ch in open(f, encoding='utf-8').read():
