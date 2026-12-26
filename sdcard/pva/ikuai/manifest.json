@@ -1,0 +1,9 @@
+{
+  "id": "ikuai",
+  "name": "iKuai Vision",
+  "version": "1.0.0",
+  "desc": "Router dashboard ported from the iKuai Vision firmware: live rate arcs, traffic history, clients and system page.",
+  "entry": "main.lua",
+  "icon": "device",
+  "category": "tool"
+}

@@ -88,7 +88,6 @@ static void on_click(lv_event_t *e)
 static void attach_action(lv_obj_t *w, sc_t *s, int slot)
 {
     if (!s->actions[slot][0]) return;
-    snprintf(s->actions[slot], sizeof(s->actions[slot]), "%s", s->actions[slot]);
     lv_obj_add_flag(w, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_user_data(w, s->actions[slot]);
     lv_obj_add_event_cb(w, on_click, LV_EVENT_CLICKED, s);
@@ -123,6 +122,7 @@ static void render(sc_t *s)
         lv_obj_t *w = NULL;
 
         snprintf(s->actions[i], sizeof(s->actions[i]), "%s", nd->action);
+        (void)0;
 
         switch (nd->kind) {
         case NP_N_FRAME:
@@ -133,6 +133,12 @@ static void render(sc_t *s)
             lv_obj_set_flex_flow(w, LV_FLEX_FLOW_COLUMN);
             lv_obj_set_style_pad_row(w, 8, 0);
             if (nd->kind == NP_N_FRAME) lv_obj_set_style_pad_all(w, 0, 0);
+            if (nd->kind == NP_N_CARD && grid_w && parent == grid_w && grid_cols >= 2) {
+                /* a card inside a grid becomes a cell tile, not a full-width row */
+                int cell = (NP_CONTENT_W - (grid_cols - 1) * 8) / grid_cols;
+                lv_obj_set_width(w, cell);
+                lv_obj_set_style_pad_all(w, 10, 0);
+            }
             break;
         }
         case NP_N_GRID: {
@@ -288,7 +294,6 @@ static void script_screen(lv_obj_t *content)
     s->root = content;
     s->vm = np_vm_open(pk.id, pk.dir);
     if (!s->vm) { lv_free(s); return; }
-    lv_obj_add_flag(content, LV_OBJ_FLAG_SCROLLABLE);
     g_cur = s;
     render(s);
     s->tick_timer = lv_timer_create(on_tick, 100, s);
@@ -306,3 +311,4 @@ void app_script_open(const char *id)
         snprintf(s_title, sizeof(s_title), "%s", s_app_id);
     np_nav_push(s_title, script_screen);
 }
+

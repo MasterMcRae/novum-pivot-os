@@ -450,6 +450,21 @@ static bool tap_text(lv_obj_t *root, const char *txt)
     return true;
 }
 
+/* Script screens are built by the .pva host and their buttons carry the action in
+ * user_data; drive the same LV_EVENT_CLICKED the panel delivers and give the
+ * async rebuild a couple of frames to land. The real touch path is covered by
+ * the simulator's touch screenshots (sim/main.c). */
+static void click_text(lv_obj_t *root, const char *txt)
+{
+    lv_obj_t *l = find_text(root, txt);
+    if (!l) { printf("  ..    label '%s' not found\n", txt); return; }
+    lv_obj_t *t = l;
+    while (t && !lv_obj_has_flag(t, LV_OBJ_FLAG_CLICKABLE)) t = lv_obj_get_parent(t);
+    if (!t) t = lv_obj_get_parent(l);
+    lv_obj_send_event(t, LV_EVENT_CLICKED, NULL);
+    for (int i = 0; i < 3; i++) { lv_timer_handler(); lv_tick_inc(8); }
+}
+
 static int count_text(lv_obj_t *root, const char *txt)
 {
     int hits = 0;
@@ -804,6 +819,24 @@ static void test_store_packages(void)
     np_store_install("minitodo");
 }
 
+/* a .pva button's action must survive rendering and actually fire on tap */
+static void test_script_click(void)
+{
+    puts("[script buttons]");
+    /* a .pva button must carry its action into user_data and switch pages */
+    np_store_rescan();
+    if (!np_pkg_installed("ikuai")) np_store_install("ikuai");
+    ui_home();
+    app_script_open("ikuai");
+    ck(find_text(content(), "连接数") != NULL, "ikuai opens on the overview tab", "");
+    click_text(content(), "系统");
+    bool sys = find_text(content(), "型号") != NULL;
+    ck(sys, "tap on a tab button switches the page", "");
+    click_text(content(), "概览");
+    ck(find_text(content(), "连接数") != NULL, "tapping back restores the overview", "");
+    np_nav_pop();
+}
+
 int np_selftest(void)
 {
     fails = 0;
@@ -818,6 +851,7 @@ int np_selftest(void)
     test_snake();
     test_reader();
     test_pkg();
+    test_script_click();
     test_vm();
     test_sandbox();
     test_store_packages();

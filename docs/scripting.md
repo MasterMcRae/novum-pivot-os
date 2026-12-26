@@ -138,15 +138,18 @@ Lua 标准库：`string` `table` `math` `utf8` `coroutine`。**没有** `io` `os
 | `breathe` | `np.every` 定时器、逐秒重绘、`arc` 进度环 | ~50 |
 | `minitodo` | 动态列表、字符串键值、状态机（空位→填示例→完成） | ~70 |
 
-### 20 个上架应用（同时作为「内存卡应用生态」的样本）
+### 21 个上架应用（同时作为「内存卡应用生态」的样本）
 
 | 分类 | 包 |
 |---|---|
 | game | `tictactoe` 井字棋、`guess` 猜数字、`coin` 抛硬币、`picker` 随机点名 |
 | focus | `countdown` 倒计时、`metronome` 节拍器、`flashcard` 记忆卡、`habit` 习惯打卡、`mathdrill` 口算练习 |
-| tool | `worldclock` 世界时钟、`passgen` 随机密码、`wordcount` 文本统计、`bases` 进制转换、`checklist` 清单、`budget` 记账本、`splitbill` 分账、`bmi` 健康指数、`currency` 汇率换算、`anniversary` 纪念日、`water` 喝水打卡 |
+| tool | `worldclock` 世界时钟、`passgen` 随机密码、`wordcount` 文本统计、`bases` 进制转换、`checklist` 清单、`budget` 记账本、`splitbill` 分账、`bmi` 健康指数、`currency` 汇率换算、`anniversary` 纪念日、`water` 喝水打卡、`ikuai` 爱快仪表 |
 
-这 20 个包全部只用沙箱允许的 node（`frame/card/row/label/h1/sect/btn/pill/kv/arc/space/grid/icon`），
+每个 `btn` 的 `action` 会被宿主抄进控件 user_data，点击时原样交给 `on_action`；
+`ui_selftest.c` 的「script buttons」三条断言覆盖这条链路（含点 tab 换页）。
+
+这 21 个包全部只用沙箱允许的 node（`frame/card/row/label/h1/sect/btn/pill/kv/arc/space/grid/icon`），
 没有任何外部依赖：清单写在 `manifest.json`，界面逻辑写在 `main.lua`，可直接拷到 TF 卡使用。
 
 `./sim/out/np_sim --test` 里有 13 条针对包管理、VM 与沙箱的断言，包括「死循环被步数预算掐断」

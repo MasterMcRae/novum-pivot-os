@@ -48,6 +48,71 @@ static void pump(int frames)
     lv_refr_now(NULL);
 }
 
+
+/* 找到文字为 txt 的 label，再点它的父控件（脚本页的按钮）——用来在截图里切 tab */
+static bool tap_label(lv_obj_t *o, const char *txt)
+{
+    uint32_t n = lv_obj_get_child_count(o);
+    for (uint32_t i = 0; i < n; i++) {
+        lv_obj_t *c = lv_obj_get_child(o, i);
+        if (lv_obj_check_type(c, &lv_label_class) && !strcmp(lv_label_get_text(c), txt)) {
+            lv_obj_t *t = lv_obj_get_parent(c);
+            if (!t) return false;
+            lv_obj_send_event(t, LV_EVENT_CLICKED, NULL);
+            return true;
+        }
+        if (tap_label(c, txt)) return true;
+    }
+    return false;
+}
+
+/* --- synthetic touch: the same path a finger takes on the panel --- */
+static lv_point_t s_pt;
+static bool s_down;
+static lv_indev_t *s_indev;
+
+static void indev_read(lv_indev_t *i, lv_indev_data_t *d)
+{
+    (void)i;
+    d->point = s_pt;
+    d->state = s_down ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+}
+
+static void touch_at(int x, int y)
+{
+    if (!s_indev) {
+        s_indev = lv_indev_create();
+        lv_indev_set_type(s_indev, LV_INDEV_TYPE_POINTER);
+        lv_indev_set_read_cb(s_indev, indev_read);
+        lv_indev_set_display(s_indev, lv_display_get_default());
+    }
+    s_pt.x = x; s_pt.y = y;
+    lv_timer_t *rt = lv_indev_get_read_timer(s_indev);
+    s_down = true;
+    lv_timer_ready(rt);
+    pump(2);
+    s_down = false;
+    lv_timer_ready(rt);
+    pump(3);
+}
+
+/* centre of the first label whose text matches, then a real touch there */
+static bool touch_label(lv_obj_t *o, const char *txt)
+{
+    uint32_t n = lv_obj_get_child_count(o);
+    for (uint32_t i = 0; i < n; i++) {
+        lv_obj_t *c = lv_obj_get_child(o, i);
+        if (lv_obj_check_type(c, &lv_label_class) && !strcmp(lv_label_get_text(c), txt)) {
+            lv_area_t a;
+            lv_obj_get_coords(c, &a);
+            touch_at((a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2);
+            return true;
+        }
+        if (touch_label(c, txt)) return true;
+    }
+    return false;
+}
+
 static void save_bmp(const char *dir, const char *name)
 {
     char path[512];
@@ -221,14 +286,14 @@ int main(int argc, char **argv)
         printf("[shoot] packages=%d\n", npk);
         for (int i = 0; i < npk; i++) {
             if (!strcmp(all[i].id, "dice") || !strcmp(all[i].id, "breathe") ||
-                !strcmp(all[i].id, "minitodo")) continue;
+                !strcmp(all[i].id, "minitodo") || !strcmp(all[i].id, "ikuai")) continue;
             np_store_install(all[i].id);
         }
         np_store_rescan();
         int k = 40;
         for (int i = 0; i < npk; i++) {
             if (!strcmp(all[i].id, "dice") || !strcmp(all[i].id, "breathe") ||
-                !strcmp(all[i].id, "minitodo")) continue;
+                !strcmp(all[i].id, "minitodo") || !strcmp(all[i].id, "ikuai")) continue;
             ui_home();
             pump(4);
             app_script_open(all[i].id);
@@ -238,7 +303,7 @@ int main(int argc, char **argv)
             save_bmp(out, nm);
             np_nav_pop();
         }
-        /* 商店里的第三方区：滑到底，确认 23 个包全部列出 */
+        /* 商店里的第三方区：滑到底，确认 24 个包全部列出 */
         ui_home();
         pump(4);
         np_nav_push("Store", app_store);
@@ -257,6 +322,25 @@ int main(int argc, char **argv)
         save_bmp(out, "61_launcher_apps");
     }
 
+    /* 爱快仪表：点四个 tab 各拍一张（顺带验证 .pva 按钮点击链路） */
+    {
+        ui_home();
+        pump(4);
+        app_script_open("ikuai");
+        pump(30);
+        save_bmp(out, "65_ikuai_ov");
+        static const struct { const char *tab, *nm; } T[] = {
+            {"流量", "66_ikuai_flow"}, {"终端", "67_ikuai_clients"}, {"系统", "68_ikuai_system"}
+        };
+        for (int i = 0; i < 3; i++) {
+            touch_label(lv_screen_active(), T[i].tab);
+            pump(30);
+            save_bmp(out, T[i].nm);
+        }
+        touch_label(lv_screen_active(), "概览");
+        pump(10);
+        np_nav_pop();
+    }
     /* SD 卡即插即用：抹掉已装应用，验证「卡上有包 → 商店列出 → 点获取安装 → 直接能打开」 */
     {
         system("rm -rf sim/fs/apps && mkdir -p sim/fs/apps");
@@ -289,6 +373,8 @@ int main(int argc, char **argv)
         pump(30);
         save_bmp(out, "64_installed_run");
     }
+
+
 
     ui_rebuild();
     ui_home();

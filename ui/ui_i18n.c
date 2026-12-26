@@ -84,6 +84,9 @@ static const entry_t TBL[] = {
     { "Mini To-do", "迷你待办" },
     { "Three slots, tap to fill or finish, state kept locally.", "三个待办位，点一下填或勾，状态存在本地。" },
 
+    { "iKuai Vision", "爱快仪表" },
+    { "Router dashboard ported from the iKuai Vision firmware: live rate arcs, traffic history, clients and system page.", "移植自 iKuai Vision 固件的路由器仪表：速率弧、流量采样、终端列表与系统页。" },
+
     /* ---- sections ---- */
     { "YOUR APPS", "我的应用" },
     { "RESERVED SLOTS", "预留位置" },
